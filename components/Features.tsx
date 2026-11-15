@@ -1,6 +1,5 @@
-'use client';
-
 import Link from 'next/link';
+import styles from './VisualDepth.module.css';
 import { PRICING, startingPrice, eurShort } from '@/lib/pricing';
 
 export default function Features() {
@@ -94,31 +93,15 @@ export default function Features() {
           {features.map((f) => (
             <div
               key={f.title}
-              style={{
-                background: 'transparent',
-                border: '1px solid var(--border)',
-                borderRadius: '8px',
-                padding: '1rem 1.25rem',
-                transition: 'border-color 0.2s, transform 0.2s',
-                position: 'relative',
-              }}
-              onMouseOver={(e) => {
-                const el = e.currentTarget as HTMLDivElement;
-                el.style.borderColor = 'rgba(232,93,26,0.3)';
-                el.style.transform = 'translateY(-2px)';
-              }}
-              onMouseOut={(e) => {
-                const el = e.currentTarget as HTMLDivElement;
-                el.style.borderColor = 'var(--border)';
-                el.style.transform = 'none';
-              }}
+              className={`${styles.featureCard}${f.href ? ` ${styles.interactive}` : ''}`}
             >
               <div style={{ fontSize: '1.5rem', marginBottom: '0.5rem' }}>{f.icon}</div>
               <h3
+                className={styles.cardTitle}
                 style={{
                   fontFamily: 'var(--font-barlow-condensed)',
                   fontWeight: 700,
-                  fontSize: '1rem',
+                  fontSize: '1.125rem',
                   textTransform: 'uppercase',
                   letterSpacing: '0.02em',
                   margin: '0 0 0.3rem',
