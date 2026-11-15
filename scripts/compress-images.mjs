@@ -1,6 +1,6 @@
 import sharp from 'sharp';
 import { readdir, stat } from 'fs/promises';
-import { join, extname, basename } from 'path';
+import { join, extname } from 'path';
 
 const imagesDir = new URL('../public/images', import.meta.url).pathname;
 

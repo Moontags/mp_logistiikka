@@ -4,6 +4,72 @@
   padding: 1.25rem;
 }
 
+.orderCard > :global(.form-row-2) {
+  margin-bottom: 0.25rem;
+}
+
+.priceValue,
+.orderSubmit {
+  height: 52px;
+}
+
+.priceValue {
+  text-align: center;
+}
+
+@media (min-width: 768px) {
+  .orderCard {
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .orderCard .priceSummary {
+    margin-top: auto;
+    padding-top: 0.75rem;
+  }
+
+  .orderRight {
+    align-self: stretch;
+    min-width: 0;
+  }
+
+  .orderNotes {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .orderSubmit {
+    margin-top: auto;
+  }
+}
+
+.transportNotice {
+  margin: 0.25rem 0 0;
+  color: #c4c1ba;
+  font-family: var(--font-barlow), sans-serif;
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.transportNotice span,
+.transportNotice a {
+  display: block;
+}
+
+.transportNotice a {
+  width: fit-content;
+  margin-top: 0.25rem;
+  color: var(--orange);
+  text-decoration: underline;
+}
+
+.transportNotice a:hover {
+  color: var(--orange-light);
+}
+
 .priceLink {
   width: 100%;
   align-self: flex-start;
@@ -82,4 +148,10 @@
   background: transparent;
   color: var(--orange);
   cursor: pointer;
+}
+
+@media (max-width: 1023px), (pointer: coarse) {
+  .formCard {
+    --order-input-size: 1rem;
+  }
 }

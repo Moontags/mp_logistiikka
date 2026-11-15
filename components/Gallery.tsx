@@ -171,16 +171,8 @@ export default function Gallery() {
                   key={i}
                   onClick={() => setIndex(i)}
                   aria-label={`Kuva ${i + 1}`}
-                  style={{
-                    width: i === index ? '20px' : '8px',
-                    height: '8px',
-                    borderRadius: '4px',
-                    background: i === index ? 'var(--orange)' : 'rgba(255,255,255,0.2)',
-                    border: 'none',
-                    cursor: 'pointer',
-                    padding: 0,
-                    transition: 'width 0.2s, background 0.2s',
-                  }}
+                  aria-current={i === index ? 'true' : undefined}
+                  className={`${styles.galleryDot}${i === index ? ` ${styles.galleryDotActive}` : ''}`}
                 />
               ))}
             </div>
