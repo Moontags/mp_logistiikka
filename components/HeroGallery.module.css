@@ -1,0 +1,128 @@
+.gallery {
+  width: 100%;
+  max-width: 560px;
+  min-width: 0;
+}
+
+.frame {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 12px;
+  touch-action: pan-y pinch-zoom;
+}
+
+.image {
+  object-fit: cover;
+  mask-image:
+    linear-gradient(to right, transparent, black var(--left-fade, 20%)),
+    linear-gradient(to top, transparent, black 24%);
+  mask-composite: intersect;
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.counter {
+  min-width: 4rem;
+  color: #c4c1ba;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #c4c1ba;
+  cursor: pointer;
+}
+
+.arrow {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  font-size: 1.2rem;
+}
+
+.caption {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  color: #aaa69f;
+  font-size: 0.8rem;
+}
+
+.caption a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--orange);
+  font-size: 0.8rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (hover: hover) {
+  .arrow:hover,
+  .caption a:hover {
+    color: var(--orange-light);
+  }
+}
+
+.gallery :is(a, button):focus-visible,
+.frame:focus-visible {
+  outline: 2px solid var(--orange-light);
+  outline-offset: 2px;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 767px) {
+  .image {
+    --left-fade: 12%;
+  }
+
+  .arrow {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .image {
+    animation: reveal 240ms ease-out;
+  }
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (min-width: 1100px) {
+  .gallery {
+    align-self: start;
+    margin-top: 4.75rem;
+  }
+}

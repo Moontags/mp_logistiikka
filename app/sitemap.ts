@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next';
 
+import { localizedPath } from '@/lib/i18n';
 import { posts } from '@/content/ulkomaat';
 
 const BASE_URL = 'https://www.mp-logistiikka.fi';
@@ -27,5 +28,15 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.6,
     }));
 
-  return [...staticRoutes, ...postRoutes];
+  return [...staticRoutes, ...postRoutes].flatMap((route) => {
+    const path = new URL(route.url).pathname;
+    const en = BASE_URL + localizedPath('en', path);
+    const alternates = {
+      languages: { fi: route.url, en, 'x-default': route.url },
+    };
+    return [
+      { ...route, alternates },
+      { ...route, url: en, alternates },
+    ];
+  });
 }

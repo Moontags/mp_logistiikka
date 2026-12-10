@@ -6,7 +6,7 @@ export default function PageShell({ children }: { children: React.ReactNode }) {
     <>
       <Nav />
       <main style={{ paddingTop: '64px', flex: 1 }}>{children}</main>
-      <Footer />
+      <Footer locale="fi" />
     </>
   );
 }

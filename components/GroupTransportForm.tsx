@@ -1,5 +1,7 @@
 'use client';
 
+import { useLocale } from '@/lib/locale-context';
+
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { BIKE_OPTIONS, type BikeType } from '@/lib/pricing';
@@ -21,6 +23,7 @@ export default function GroupTransportForm({
   prefill: Prefill;
   children?: ReactNode;
 }) {
+  const { locale, t } = useLocale();
   const { register, control, handleSubmit } = useForm<Registration>({
     defaultValues: {
       ...prefill,
@@ -52,7 +55,7 @@ export default function GroupTransportForm({
 
   const submit = async (input: Registration) => {
     if (sendingRef.current) return;
-    const validated = validateRegistration(input);
+    const validated = validateRegistration(input, undefined, locale);
     if (validated.errors) {
       setErrors(validated.errors);
       const first = Object.keys(validated.errors)[0];
@@ -77,15 +80,17 @@ export default function GroupTransportForm({
         if (body.fields) setErrors(body.fields);
         setServerError(
           typeof body.error === 'string'
-            ? body.error
-            : 'Ilmoituksen lähetys epäonnistui. Yritä uudelleen tai soita 050 354 7763.',
+            ? t(body.error)
+            : t('Ilmoituksen lähetys epäonnistui. Yritä uudelleen tai soita 050 354 7763.'),
         );
         return;
       }
       setSubmitted(true);
     } catch {
       setServerError(
-        'Lähetyksen onnistumista ei voitu varmistaa. Soita 050 354 7763 ennen uudelleenlähetystä.',
+        t(
+          'Lähetyksen onnistumista ei voitu varmistaa. Soita 050 354 7763 ennen uudelleenlähetystä.',
+        ),
       );
     } finally {
       sendingRef.current = false;
@@ -96,7 +101,7 @@ export default function GroupTransportForm({
   function error(field: RegistrationField) {
     return errors[field] ? (
       <p id={`group-${field}-error`} className="error-text" role="alert">
-        {errors[field]}
+        {t(errors[field])}
       </p>
     ) : null;
   }
@@ -109,16 +114,19 @@ export default function GroupTransportForm({
 
   const success = (
     <div className="group-transport-success" role="status" tabIndex={-1} ref={successRef}>
-      <h2>Ennakkoilmoitus vastaanotettu</h2>
+      <h2>{t('Ennakkoilmoitus vastaanotettu')}</h2>
       <p>
-        Kiitos! Ennakkoilmoituksesi on lähetetty meille sähköpostitse. Otamme yhteyttä, kun reitille
-        voidaan suunnitella sopiva yhteiskuljetus.
+        {t(
+          'Kiitos! Ennakkoilmoituksesi on lähetetty meille sähköpostitse. Otamme yhteyttä, kun reitille voidaan suunnitella sopiva yhteiskuljetus.',
+        )}
       </p>
       <p>
-        Tämä ei ole sitova kuljetustilaus. Toteutuminen, aikataulu ja hinta vahvistetaan erikseen.
+        {t(
+          'Tämä ei ole sitova kuljetustilaus. Toteutuminen, aikataulu ja hinta vahvistetaan erikseen.',
+        )}
       </p>
       <p>
-        Jos kuljetuksella on kiire, soita <a href="tel:+358503547763">050 354 7763</a>.
+        {t('Jos kuljetuksella on kiire, soita')} <a href="tel:+358503547763">050 354 7763</a>.
       </p>
     </div>
   );
@@ -129,19 +137,21 @@ export default function GroupTransportForm({
       ref={formRef}
       onSubmit={(event) => void handleSubmit(submit)(event)}
       noValidate
-      aria-label="Yhteiskuljetuksen ennakkoilmoitus"
+      aria-label={t('Yhteiskuljetuksen ennakkoilmoitus')}
       aria-busy={busy}
     >
-      <p className="group-transport-required">Tähdellä (*) merkityt tiedot ovat pakollisia.</p>
+      <p className="group-transport-required">
+        {t('Tähdellä (*) merkityt tiedot ovat pakollisia.')}
+      </p>
       <div className="calc-grid group-transport-grid">
         <div className="calc-form group-transport-route">
           <fieldset disabled={busy || submitted} className="group-transport-fields">
             <div className="form-group">
-              <label htmlFor="group-origin">Lähtöpaikkakunta *</label>
+              <label htmlFor="group-origin">{t('Lähtöpaikkakunta *')}</label>
               <input
                 id="group-origin"
                 type="text"
-                placeholder="esim. Riihimäki"
+                placeholder={t('esim. Riihimäki')}
                 maxLength={FIELD_LIMITS.town}
                 required
                 {...register('origin')}
@@ -150,11 +160,11 @@ export default function GroupTransportForm({
               {error('origin')}
             </div>
             <div className="form-group">
-              <label htmlFor="group-destination">Määränpää *</label>
+              <label htmlFor="group-destination">{t('Määränpää *')}</label>
               <input
                 id="group-destination"
                 type="text"
-                placeholder="esim. Oulu"
+                placeholder={t('esim. Oulu')}
                 maxLength={FIELD_LIMITS.town}
                 required
                 {...register('destination')}
@@ -163,7 +173,7 @@ export default function GroupTransportForm({
               {error('destination')}
             </div>
             <fieldset className="form-group group-transport-choice">
-              <legend>Pyörätyyppi *</legend>
+              <legend>{t('Pyörätyyppi *')}</legend>
               {BIKE_OPTIONS.map((option) => (
                 <label
                   key={option.value}
@@ -176,9 +186,9 @@ export default function GroupTransportForm({
                     {...accessibility('bikeType')}
                   />
                   <span>
-                    {option.label}
+                    {t(option.label)}
                     {option.description && (
-                      <span className="bike-type-description">{option.description}</span>
+                      <span className="bike-type-description">{t(option.description)}</span>
                     )}
                   </span>
                 </label>
@@ -194,16 +204,18 @@ export default function GroupTransportForm({
             <>
               <fieldset disabled={busy} className="group-transport-fields">
                 <div className="form-group">
-                  <label htmlFor="group-timeframe">Toivottu kuljetusviikko tai aikaväli *</label>
+                  <label htmlFor="group-timeframe">
+                    {t('Toivottu kuljetusviikko tai aikaväli *')}
+                  </label>
                   <select id="group-timeframe" {...register('timeframeType')}>
-                    <option value="week">Kuljetusviikko</option>
-                    <option value="interval">Päivämääräväli</option>
+                    <option value="week">{t('Kuljetusviikko')}</option>
+                    <option value="interval">{t('Päivämääräväli')}</option>
                   </select>
                 </div>
                 {timeframeType === 'interval' ? (
                   <div className="group-transport-date-grid">
                     <div className="form-group">
-                      <label htmlFor="group-startDate">Alkaen *</label>
+                      <label htmlFor="group-startDate">{t('Alkaen *')}</label>
                       <input
                         id="group-startDate"
                         type="date"
@@ -215,7 +227,7 @@ export default function GroupTransportForm({
                       {error('startDate')}
                     </div>
                     <div className="form-group">
-                      <label htmlFor="group-endDate">Viimeistään *</label>
+                      <label htmlFor="group-endDate">{t('Viimeistään *')}</label>
                       <input
                         id="group-endDate"
                         type="date"
@@ -226,11 +238,13 @@ export default function GroupTransportForm({
                       />
                       {error('endDate')}
                     </div>
-                    <p className="group-transport-help">Aikaväli voi olla enintään 90 päivää.</p>
+                    <p className="group-transport-help">
+                      {t('Aikaväli voi olla enintään 90 päivää.')}
+                    </p>
                   </div>
                 ) : (
                   <div className="form-group">
-                    <label htmlFor="group-week">Kuljetusviikko *</label>
+                    <label htmlFor="group-week">{t('Kuljetusviikko *')}</label>
                     <input
                       id="group-week"
                       type="week"
@@ -240,14 +254,15 @@ export default function GroupTransportForm({
                       {...accessibility('week')}
                     />
                     <p className="group-transport-help">
-                      Esimerkiksi 2026-W45 tarkoittaa viikkoa 45 vuonna 2026. Valitse nykyinen tai
-                      tuleva viikko.
+                      {t(
+                        'Esimerkiksi 2026-W45 tarkoittaa viikkoa 45 vuonna 2026. Valitse nykyinen tai tuleva viikko.',
+                      )}
                     </p>
                     {error('week')}
                   </div>
                 )}
                 <div className="form-group">
-                  <label htmlFor="group-name">Nimi *</label>
+                  <label htmlFor="group-name">{t('Nimi *')}</label>
                   <input
                     id="group-name"
                     type="text"
@@ -260,7 +275,7 @@ export default function GroupTransportForm({
                   {error('name')}
                 </div>
                 <div className="form-group">
-                  <label htmlFor="group-email">Sähköposti *</label>
+                  <label htmlFor="group-email">{t('Sähköposti *')}</label>
                   <input
                     id="group-email"
                     type="email"
@@ -273,7 +288,7 @@ export default function GroupTransportForm({
                   {error('email')}
                 </div>
                 <div className="form-group">
-                  <label htmlFor="group-phone">Puhelin *</label>
+                  <label htmlFor="group-phone">{t('Puhelin *')}</label>
                   <input
                     id="group-phone"
                     type="tel"
@@ -286,12 +301,14 @@ export default function GroupTransportForm({
                   {error('phone')}
                 </div>
                 <div className="form-group">
-                  <label htmlFor="group-notes">Lisätiedot (vapaaehtoinen)</label>
+                  <label htmlFor="group-notes">{t('Lisätiedot (vapaaehtoinen)')}</label>
                   <textarea
                     id="group-notes"
                     rows={4}
                     maxLength={FIELD_LIMITS.notes}
-                    placeholder="Esimerkiksi aikataulun joustovara tai pyörää koskevat lisätiedot."
+                    placeholder={t(
+                      'Esimerkiksi aikataulun joustovara tai pyörää koskevat lisätiedot.',
+                    )}
                     {...register('notes')}
                     {...accessibility('notes')}
                   />
@@ -299,12 +316,14 @@ export default function GroupTransportForm({
                 </div>
               </fieldset>
               <p className="group-transport-help">
-                Yhteystietoja käytetään tämän kuljetusilmoituksen käsittelyyn. Tietoja ei julkaista
-                sivustolla.
+                {t(
+                  'Yhteystietoja käytetään tämän kuljetusilmoituksen käsittelyyn. Tietoja ei julkaista sivustolla.',
+                )}
               </p>
               <p className="group-transport-help">
-                Ennakkoilmoitus ei ole sitova tilaus. Toteutuminen, aikataulu ja hinta vahvistetaan
-                erikseen.
+                {t(
+                  'Ennakkoilmoitus ei ole sitova tilaus. Toteutuminen, aikataulu ja hinta vahvistetaan erikseen.',
+                )}
               </p>
               {serverError && (
                 <p className="error-text" role="alert">
@@ -312,7 +331,7 @@ export default function GroupTransportForm({
                 </p>
               )}
               <button type="submit" className="btn-primary" disabled={busy}>
-                {busy ? 'Lähetetään…' : 'Lähetä ennakkoilmoitus →'}
+                {busy ? t('Lähetetään…') : t('Lähetä ennakkoilmoitus →')}
               </button>
             </>
           )}
@@ -320,7 +339,7 @@ export default function GroupTransportForm({
         {children}
       </div>
       <div className="group-transport-trap" aria-hidden="true">
-        <label htmlFor="group-website">Verkkosivu</label>
+        <label htmlFor="group-website">{t('Verkkosivu')}</label>
         <input
           ref={trapRef}
           id="group-website"

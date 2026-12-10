@@ -1,5 +1,9 @@
 'use client';
 
+import { localizedPath } from '@/lib/i18n';
+
+import { useLocale } from '@/lib/locale-context';
+
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -8,7 +12,7 @@ import { KUNTORAPORTTI_ENABLED } from '@/lib/features';
 const navLinks = [
   { label: 'Tilaa kuljetus', href: '/hinnasto' },
   { label: 'Palvelut', href: '/palvelut' },
-  { label: 'Kuvat', href: '/kuvat' },
+  { label: 'Yhteiskuljetus', href: '/yhteiskuljetus' },
   { label: 'Ulkomaat', href: '/ulkomaat' },
   { label: 'Yhteystiedot', href: '/yhteystiedot' },
 ];
@@ -20,6 +24,10 @@ export default function Nav() {
 }
 
 function Navigation({ pathname }: { pathname: string }) {
+  const { locale, t } = useLocale();
+  const currentPath = pathname.replace(/^\/(en|fi)(?=\/|$)/, '') || '/';
+  const targetLocale = locale === 'en' ? 'fi' : 'en';
+  const targetPath = localizedPath(targetLocale, currentPath);
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
@@ -55,7 +63,7 @@ function Navigation({ pathname }: { pathname: string }) {
       >
         {/* Logo */}
         <Link
-          href="/"
+          href={localizedPath(locale, '/')}
           style={{
             fontFamily: 'var(--font-barlow-condensed)',
             fontWeight: 800,
@@ -74,11 +82,11 @@ function Navigation({ pathname }: { pathname: string }) {
           className="nav-links-desktop"
         >
           {navLinks.map((link) => {
-            const active = pathname === link.href;
+            const active = currentPath === link.href;
             return (
               <li key={link.href}>
                 <Link
-                  href={link.href}
+                  href={localizedPath(locale, link.href)}
                   style={{
                     color: active ? 'var(--text)' : 'var(--muted)',
                     textDecoration: 'none',
@@ -94,47 +102,23 @@ function Navigation({ pathname }: { pathname: string }) {
                     ((e.currentTarget as HTMLAnchorElement).style.color = 'var(--text)')
                   }
                   onMouseOut={(e) =>
-                    ((e.currentTarget as HTMLAnchorElement).style.color =
-                      active ? 'var(--text)' : 'var(--muted)')
+                    ((e.currentTarget as HTMLAnchorElement).style.color = active
+                      ? 'var(--text)'
+                      : 'var(--muted)')
                   }
                 >
-                  {link.label}
+                  {t(link.label)}
                 </Link>
               </li>
             );
           })}
         </ul>
 
-        {/* CTA desktop */}
-        <div className="nav-cta-desktop">
-          <Link
-            href="/tilauslomake"
-            style={{
-              background: 'var(--orange)',
-              color: '#fff',
-              padding: '0.5rem 1.25rem',
-              borderRadius: '4px',
-              fontFamily: 'var(--font-barlow-condensed)',
-              fontWeight: 700,
-              fontSize: '1rem',
-              letterSpacing: '0.05em',
-              textDecoration: 'none',
-              transition: 'background 0.2s',
-            }}
-            onMouseOver={(e) =>
-              ((e.currentTarget as HTMLAnchorElement).style.background = 'var(--orange-light)')
-            }
-            onMouseOut={(e) =>
-              ((e.currentTarget as HTMLAnchorElement).style.background = 'var(--orange)')
-            }
-          >
-            Pyydä tarjous
-          </Link>
-          {KUNTORAPORTTI_ENABLED && (
-            <a
-              href="https://kuntoraportti.mp-logistiikka.fi"
-              target="_blank"
-              rel="noopener noreferrer"
+        <div className="nav-actions">
+          {/* CTA desktop */}
+          <div className="nav-cta-desktop">
+            <Link
+              href={localizedPath(locale, '/tilauslomake')}
               style={{
                 background: 'var(--orange)',
                 color: '#fff',
@@ -154,64 +138,138 @@ function Navigation({ pathname }: { pathname: string }) {
                 ((e.currentTarget as HTMLAnchorElement).style.background = 'var(--orange)')
               }
             >
-              Kuntoraportti
-            </a>
-          )}
-        </div>
+              {t('Pyydä tarjous')}
+            </Link>
+            {KUNTORAPORTTI_ENABLED && (
+              <a
+                href="https://kuntoraportti.mp-logistiikka.fi"
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{
+                  background: 'var(--orange)',
+                  color: '#fff',
+                  padding: '0.5rem 1.25rem',
+                  borderRadius: '4px',
+                  fontFamily: 'var(--font-barlow-condensed)',
+                  fontWeight: 700,
+                  fontSize: '1rem',
+                  letterSpacing: '0.05em',
+                  textDecoration: 'none',
+                  transition: 'background 0.2s',
+                }}
+                onMouseOver={(e) =>
+                  ((e.currentTarget as HTMLAnchorElement).style.background = 'var(--orange-light)')
+                }
+                onMouseOut={(e) =>
+                  ((e.currentTarget as HTMLAnchorElement).style.background = 'var(--orange)')
+                }
+              >
+                {t('Kuntoraportti')}
+              </a>
+            )}
+          </div>
 
-        {/* Hamburger */}
-        <button
-          onClick={() => setOpen(!open)}
-          className="nav-hamburger"
-          aria-label={open ? 'Sulje valikko' : 'Avaa valikko'}
-          aria-expanded={open}
-          style={{
-            background: 'none',
-            border: 'none',
-            cursor: 'pointer',
-            padding: '10px',
-            flexDirection: 'column',
-            gap: '5px',
-            minWidth: '44px',
-            minHeight: '44px',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <span style={{ display: 'block', width: '24px', height: '2px', background: 'var(--text)', transition: 'transform 0.3s, opacity 0.3s', transformOrigin: 'center', transform: open ? 'rotate(45deg) translate(5px, 5px)' : 'none' }} />
-          <span style={{ display: 'block', width: '24px', height: '2px', background: 'var(--text)', transition: 'opacity 0.3s', opacity: open ? 0 : 1 }} />
-          <span style={{ display: 'block', width: '24px', height: '2px', background: 'var(--text)', transition: 'transform 0.3s, opacity 0.3s', transformOrigin: 'center', transform: open ? 'rotate(-45deg) translate(5px, -5px)' : 'none' }} />
-        </button>
+          <a
+            className="nav-language"
+            href={targetPath}
+            hrefLang={targetLocale}
+            aria-label={t(locale === 'en' ? 'Vaihda kieleksi suomi' : 'Vaihda kieleksi englanti')}
+            onClick={(event) => {
+              const { search, hash } = window.location;
+              event.currentTarget.href = targetPath + search + hash;
+            }}
+          >
+            {targetLocale.toUpperCase()}
+          </a>
+
+          {/* Hamburger */}
+          <button
+            onClick={() => setOpen(!open)}
+            className="nav-hamburger"
+            aria-label={open ? t('Sulje valikko') : t('Avaa valikko')}
+            aria-expanded={open}
+            style={{
+              background: 'none',
+              border: 'none',
+              cursor: 'pointer',
+              padding: '10px',
+              flexDirection: 'column',
+              gap: '5px',
+              minWidth: '44px',
+              minHeight: '44px',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <span
+              style={{
+                display: 'block',
+                width: '24px',
+                height: '2px',
+                background: 'var(--text)',
+                transition: 'transform 0.3s, opacity 0.3s',
+                transformOrigin: 'center',
+                transform: open ? 'rotate(45deg) translate(5px, 5px)' : 'none',
+              }}
+            />
+            <span
+              style={{
+                display: 'block',
+                width: '24px',
+                height: '2px',
+                background: 'var(--text)',
+                transition: 'opacity 0.3s',
+                opacity: open ? 0 : 1,
+              }}
+            />
+            <span
+              style={{
+                display: 'block',
+                width: '24px',
+                height: '2px',
+                background: 'var(--text)',
+                transition: 'transform 0.3s, opacity 0.3s',
+                transformOrigin: 'center',
+                transform: open ? 'rotate(-45deg) translate(5px, -5px)' : 'none',
+              }}
+            />
+          </button>
+        </div>
       </div>
 
       {/* Mobile menu */}
       {open && (
         <div
           className="nav-hamburger"
-          style={{ background: 'var(--surface)', borderTop: '1px solid var(--border)', padding: '1rem 1.5rem 1.5rem', flexDirection: 'column' }}
+          style={{
+            background: 'var(--surface)',
+            borderTop: '1px solid var(--border)',
+            padding: '1rem 1.5rem 1.5rem',
+            flexDirection: 'column',
+          }}
         >
           <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
             {navLinks.map((link) => (
               <li key={link.href} style={{ borderBottom: '1px solid var(--border)' }}>
                 <Link
-                  href={link.href}
+                  href={localizedPath(locale, link.href)}
                   style={{
                     display: 'block',
                     padding: '0.875rem 0',
-                    color: pathname === link.href ? 'var(--orange)' : 'var(--text)',
+                    color: currentPath === link.href ? 'var(--orange)' : 'var(--text)',
                     textDecoration: 'none',
                     fontFamily: 'var(--font-barlow)',
                     fontWeight: 500,
                     fontSize: '1.05rem',
                   }}
                 >
-                  {link.label}
+                  {t(link.label)}
                 </Link>
               </li>
             ))}
             <li style={{ paddingTop: '1rem' }}>
               <Link
-                href="/tilauslomake"
+                href={localizedPath(locale, '/tilauslomake')}
                 style={{
                   display: 'block',
                   textAlign: 'center',
@@ -227,7 +285,7 @@ function Navigation({ pathname }: { pathname: string }) {
                   minHeight: '44px',
                 }}
               >
-                Pyydä tarjous
+                {t('Pyydä tarjous')}
               </Link>
             </li>
             {KUNTORAPORTTI_ENABLED && (
@@ -251,7 +309,7 @@ function Navigation({ pathname }: { pathname: string }) {
                     minHeight: '44px',
                   }}
                 >
-                  Kuntoraportti
+                  {t('Kuntoraportti')}
                 </a>
               </li>
             )}

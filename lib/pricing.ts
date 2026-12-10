@@ -196,13 +196,14 @@ export function calculatePrice(
 }
 
 /** Muotoilee luvun suomalaiseen muotoon, esim. 1.08 -> "1,08". */
-export function eur(n: number): string {
-  return n.toFixed(2).replace('.', ',');
+export function eur(n: number, locale: 'fi' | 'en' = 'fi'): string {
+  const value = n.toFixed(2);
+  return locale === 'en' ? value : value.replace('.', ',');
 }
 
 /** Kuten eur(), mutta tasaeurot ilman desimaaleja: 119 -> "119", 99.5 -> "99,50". */
-export function eurShort(n: number): string {
-  return Number.isInteger(n) ? String(n) : eur(n);
+export function eurShort(n: number, locale: 'fi' | 'en' = 'fi'): string {
+  return Number.isInteger(n) ? String(n) : eur(n, locale);
 }
 
 /**
@@ -215,19 +216,19 @@ export function startingPrice(bikeType: BikeType): number {
 }
 
 /** Hinnastokuvaus portaista, esim. "41–150 km 1,08 €/km · 151–400 km 0,85 €/km · yli 400 km 0,68 €/km" */
-function tiersToText(tiers: readonly Tier[], startKm: number): string {
+function tiersToText(tiers: readonly Tier[], startKm: number, locale: 'fi' | 'en'): string {
   let cursor = startKm;
   return tiers
     .map((tier) => {
-      const range = tier.upToKm === null ? `yli ${cursor} km` : `${cursor + 1}–${tier.upToKm} km`;
+      const range = tier.upToKm === null ? `${locale === 'en' ? 'over' : 'yli'} ${cursor} km` : `${cursor + 1}–${tier.upToKm} km`;
       cursor = tier.upToKm ?? cursor;
-      return `${range} ${eur(tier.perKm)} €/km`;
+      return `${range} ${eur(tier.perKm, locale)} €/km`;
     })
     .join(' · ');
 }
 
-export function tierSummary(): string {
-  return tiersToText(PRICING.KM_TIERS, PRICING.BASE_KM_INCLUDED);
+export function tierSummary(locale: 'fi' | 'en' = 'fi'): string {
+  return tiersToText(PRICING.KM_TIERS, PRICING.BASE_KM_INCLUDED, locale);
 }
 
 /** Ensimmäinen porras, jossa positiointia aletaan laskuttaa (= ilmaisen portaan yläraja). */
@@ -241,10 +242,11 @@ export function positioningFreeKm(): number {
 }
 
 /** Positioinnin maksulliset portaat, esim. "41–80 km 0,50 €/km · 81–200 km 0,40 €/km · …" */
-export function positioningTierSummary(): string {
+export function positioningTierSummary(locale: 'fi' | 'en' = 'fi'): string {
   return tiersToText(
     PRICING.POSITIONING_TIERS.filter((t) => t.perKm > 0),
     positioningFreeKm(),
+    locale,
   );
 }
 

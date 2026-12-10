@@ -1,24 +1,26 @@
 'use client';
 
-const vaiheet = [
-  {
-    numero: '01',
-    otsikko: 'Tarkastus',
-    kuvaus: 'Dokumentoimme pyörän kunnon ennen kuljetusta — runko, renkaat ja maalipinta.',
-  },
-  {
-    numero: '02',
-    otsikko: 'Kuljetus',
-    kuvaus: 'Pyörä kulkee kiinnitettynä. Valokuvat todistavat kunnon lähtöhetkellä.',
-  },
-  {
-    numero: '03',
-    otsikko: 'Raportti',
-    kuvaus: 'Perillä tehdään luovutustarkastus. Saat PDF-raportin sähköpostiisi.',
-  },
-];
+import { useLocale } from '@/lib/locale-context';
 
 export default function KuntoraporttiOsio() {
+  const { t } = useLocale();
+  const vaiheet = [
+    {
+      numero: '01',
+      otsikko: t('Tarkastus'),
+      kuvaus: t('Dokumentoimme pyörän kunnon ennen kuljetusta — runko, renkaat ja maalipinta.'),
+    },
+    {
+      numero: '02',
+      otsikko: t('Kuljetus'),
+      kuvaus: t('Pyörä kulkee kiinnitettynä. Valokuvat todistavat kunnon lähtöhetkellä.'),
+    },
+    {
+      numero: '03',
+      otsikko: t('Raportti'),
+      kuvaus: t('Perillä tehdään luovutustarkastus. Saat PDF-raportin sähköpostiisi.'),
+    },
+  ];
   return (
     <section className="kr-card" aria-labelledby="kr-title">
       <div className="kr-head">
@@ -34,7 +36,7 @@ export default function KuntoraporttiOsio() {
               margin: '0 0 0.35rem',
             }}
           >
-            Lisäpalvelu
+            {t('Lisäpalvelu')}
           </p>
           <h2
             id="kr-title"
@@ -48,7 +50,7 @@ export default function KuntoraporttiOsio() {
               color: 'var(--text)',
             }}
           >
-            Dokumentoitu kuljetus
+            {t('Dokumentoitu kuljetus')}
           </h2>
           <p
             style={{
@@ -60,8 +62,9 @@ export default function KuntoraporttiOsio() {
               maxWidth: '560px',
             }}
           >
-            Tarkastamme ja valokuvaamme pyöräsi kunnon ennen kuljetusta ja perillä.
-            Saat henkilökohtaisen kuntoraportin — mielenrauha molemmille osapuolille.
+            {t(
+              'Tarkastamme ja valokuvaamme pyöräsi kunnon ennen kuljetusta ja perillä. Saat henkilökohtaisen kuntoraportin — mielenrauha molemmille osapuolille.',
+            )}
           </p>
         </div>
 
@@ -71,7 +74,7 @@ export default function KuntoraporttiOsio() {
           target="_blank"
           rel="noopener noreferrer"
         >
-          Katso esimerkkiraportti →
+          {t('Katso esimerkkiraportti →')}
         </a>
       </div>
 

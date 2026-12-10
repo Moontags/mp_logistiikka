@@ -63,6 +63,37 @@ h1, h2, h3, h4 {
 ::-webkit-scrollbar-thumb:hover { background: var(--orange); }
 
 /* ── NAV RESPONSIVE ── */
+.nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.nav-language {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid var(--orange);
+  border-radius: 4px;
+  color: var(--text);
+  background: var(--surface);
+  font-family: var(--font-barlow-condensed);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-decoration: none;
+  transition: background 0.2s, color 0.2s;
+}
+.nav-language:hover,
+.nav-language:focus-visible {
+  background: var(--orange);
+  color: #fff;
+}
+.nav-language:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 3px;
+}
+
 .nav-links-desktop { display: none; }
 .nav-cta-desktop   { display: none; }
 .nav-hamburger     { display: flex; }

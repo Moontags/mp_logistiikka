@@ -1,5 +1,7 @@
 'use client';
 
+import { useLocale } from '@/lib/locale-context';
+
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import {
   fetchAddressSuggestions,
@@ -61,6 +63,7 @@ export default function AddressAutocomplete({
   placeholder,
   onSubmit,
 }: Props) {
+  const { t } = useLocale();
   const wrapperRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
@@ -329,7 +332,7 @@ export default function AddressAutocomplete({
             id={listId}
             ref={listRef}
             role="listbox"
-            aria-label={`${label} – osoite-ehdotukset`}
+            aria-label={t('{0} – osoite-ehdotukset', label)}
             className={`addr-suggestions addr-suggestions--${placement.side}`}
             style={{ maxHeight: placement.maxHeight }}
           >
@@ -355,10 +358,10 @@ export default function AddressAutocomplete({
             {suggestions.length === 0 && (
               <li role="presentation" className="addr-status">
                 {pending
-                  ? 'Haetaan paikkoja…'
+                  ? t('Haetaan paikkoja…')
                   : lookupFailed
-                    ? 'Ehdotushaku ei toimi. Kirjoita kaupunki – laskuri hakee paikan erikseen.'
-                    : 'Ei ehdotuksia. Voit käyttää kirjoittamaasi kaupunkia.'}
+                    ? t('Ehdotushaku ei toimi. Kirjoita kaupunki – laskuri hakee paikan erikseen.')
+                    : t('Ei ehdotuksia. Voit käyttää kirjoittamaasi kaupunkia.')}
               </li>
             )}
           </ul>

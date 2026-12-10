@@ -1,4 +1,6 @@
-export default function Contact() {
+import { createTranslator, type Locale } from '@/lib/i18n';
+export default function Contact({ locale }: { locale: Locale }) {
+  const t = createTranslator(locale);
   return (
     <section
       id="yhteystiedot"
@@ -23,7 +25,7 @@ export default function Contact() {
               marginBottom: '0.5rem',
             }}
           >
-            Yhteystiedot
+            {t('Yhteystiedot')}
           </p>
           <h2
             style={{
@@ -35,14 +37,14 @@ export default function Contact() {
               margin: 0,
             }}
           >
-            Ota yhteyttä
+            {t('Ota yhteyttä')}
           </h2>
         </div>
 
         <div className="contact-grid">
           <div className="contact-card">
             <div className="contact-card-icon">📞</div>
-            <p className="contact-card-label">Puhelin</p>
+            <p className="contact-card-label">{t('Puhelin')}</p>
             <a
               href="tel:+358503547763"
               style={{
@@ -57,12 +59,12 @@ export default function Contact() {
             >
               050 354 7763
             </a>
-            <p className="contact-card-sub">Ma–La klo 8–18</p>
+            <p className="contact-card-sub">{t('Ma–La klo 8–18')}</p>
           </div>
 
           <div className="contact-card">
             <div className="contact-card-icon">✉️</div>
-            <p className="contact-card-label">Sähköposti</p>
+            <p className="contact-card-label">{t('Sähköposti')}</p>
             <a
               href="mailto:info@mp-logistiikka.fi"
               style={{
@@ -78,21 +80,21 @@ export default function Contact() {
             >
               info@mp-logistiikka.fi
             </a>
-            <p className="contact-card-sub">Vastaamme saman päivän aikana</p>
+            <p className="contact-card-sub">{t('Vastaamme saman päivän aikana')}</p>
           </div>
 
           <div className="contact-card">
             <div className="contact-card-icon">📍</div>
-            <p className="contact-card-label">Toimipiste</p>
+            <p className="contact-card-label">{t('Toimipiste')}</p>
             <p className="contact-card-value">Riihimäki</p>
-            <p className="contact-card-sub">Palvelemme koko Suomea</p>
+            <p className="contact-card-sub">{t('Palvelemme koko Suomea')}</p>
           </div>
 
           <div className="contact-card-highlight">
             <div className="contact-card-icon">💳</div>
-            <p className="contact-card-label">Maksu</p>
-            <p className="contact-card-value">Kortti, MobilePay tai Lasku</p>
-            <p className="contact-card-sub">Maksu kuljetuksen jälkeen</p>
+            <p className="contact-card-label">{t('Maksu')}</p>
+            <p className="contact-card-value">{t('Kortti, MobilePay tai Lasku')}</p>
+            <p className="contact-card-sub">{t('Maksu kuljetuksen jälkeen')}</p>
           </div>
         </div>
       </div>

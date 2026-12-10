@@ -1,5 +1,9 @@
 'use client';
 
+import { type Locale, type Translator, localizedPath } from '@/lib/i18n';
+
+import { useLocale } from '@/lib/locale-context';
+
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import {
@@ -15,13 +19,15 @@ import styles from './FullPriceList.module.css';
 function zones(
   tiers: readonly { readonly upToKm: number | null; readonly perKm: number }[],
   startKm: number,
+  t: Translator,
+  locale: Locale,
 ) {
   return tiers.map((tier, index) => {
     const from = index === 0 ? startKm : (tiers[index - 1].upToKm ?? startKm);
-    const range = tier.upToKm === null ? `yli ${from} km` : `${from + 1}–${tier.upToKm} km`;
+    const range = tier.upToKm === null ? t('yli {0} km', from) : `${from + 1}–${tier.upToKm} km`;
     return (
       <li key={range}>
-        {range}: {eur(tier.perKm)} €/km
+        {range}: {t('{0} €/km', eur(tier.perKm, locale))}
       </li>
     );
   });
@@ -34,6 +40,7 @@ export default function FullPriceList({
   leadLink: ReactNode;
   initiallyOpen?: boolean;
 }) {
+  const { locale, t } = useLocale();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [isOpen, setIsOpen] = useState(false);
 
@@ -52,70 +59,82 @@ export default function FullPriceList({
   const content = (
     <div className={`calc-form ${styles.content}`}>
       <section>
-        <h3>Perushinnoittelu</h3>
+        <h3>{t('Perushinnoittelu')}</h3>
         <ul>
           <li>
-            Perusmaksu {eurShort(PRICING.BASE_FEE)} €, sisältää ensimmäiset{' '}
-            {PRICING.BASE_KM_INCLUDED} km
+            {t(
+              'Perusmaksu {0} €, sisältää ensimmäiset {1} km',
+              eurShort(PRICING.BASE_FEE, locale),
+              PRICING.BASE_KM_INCLUDED,
+            )}
           </li>
-          {zones(PRICING.KM_TIERS, PRICING.BASE_KM_INCLUDED)}
+          {zones(PRICING.KM_TIERS, PRICING.BASE_KM_INCLUDED, t, locale)}
         </ul>
       </section>
       <section>
-        <h3>Pyörätyyppi</h3>
+        <h3>{t('Pyörätyyppi')}</h3>
         <ul>
           {BIKE_OPTIONS.map(({ value, label, description }) => {
             const extra = PRICING.TYPE_EXTRA[value];
             return (
               <li key={value}>
-                {value === 'scooter' ? 'Mopo / Skootteri' : label}
-                {description ? ` (${description})` : ''} {extra < 0 ? '−' : '+'}
-                {eurShort(Math.abs(extra))} €
+                {value === 'scooter' ? t('Mopo / Skootteri') : t(label)}
+                {description ? ` (${t(description)})` : ''} {extra < 0 ? '−' : '+'}
+                {t('{0} €', eurShort(Math.abs(extra), locale))}
               </li>
             );
           })}
         </ul>
       </section>
       <section>
-        <h3>Siirtymä noutoon / jätöstä</h3>
+        <h3>{t('Siirtymä noutoon / jätöstä')}</h3>
         <p>
-          Jos nouto- tai jättöpaikka on yli {positioningFreeKm()} km päässä, siirtymästä veloitetaan:
+          {t('Jos nouto- tai jättöpaikka on yli')} {positioningFreeKm()}{' '}
+          {t('km päässä, siirtymästä veloitetaan:')}
         </p>
         <ul>
           {zones(
             PRICING.POSITIONING_TIERS.filter((tier) => tier.perKm > 0),
             positioningFreeKm(),
+            t,
+            locale,
           )}
         </ul>
       </section>
       <section>
-        <h3>Esimerkkihintoja</h3>
+        <h3>{t('Esimerkkihintoja')}</h3>
         <ul>
           {[40, 100, 200, 400, 600].map((km) => (
             <li key={km}>
-              {km} km = {eur(calculatePrice(km, 'standard').total)} €
+              {km} km = {t('{0} €', eur(calculatePrice(km, 'standard').total, locale))}
             </li>
           ))}
         </ul>
       </section>
       <section className={styles.more}>
-        <h3>Muuta</h3>
+        <h3>{t('Muuta')}</h3>
         <ul>
           <li>
-            Ajopalvelu: kuljettajamme voi ajaa pyörän perille – usein trailerikuljetusta
-            edullisempi.
+            {t(
+              'Ajopalvelu: kuljettajamme voi ajaa pyörän perille – usein trailerikuljetusta edullisempi.',
+            )}
           </li>
           <li>
-            Yhdistetyt kuljetukset: kun reitti ja ajankohta ilmoitetaan etukäteen, voimme yhdistää
-            kuljetuksia ja hinta laskee.
+            {t(
+              'Yhdistetyt kuljetukset: kun reitti ja ajankohta ilmoitetaan etukäteen, voimme yhdistää kuljetuksia ja hinta laskee.',
+            )}
           </li>
-          <li>Kuljetamme myös mopot, mopoautot, mönkijät ja moottorikelkat.</li>
+          <li>{t('Kuljetamme myös mopot, mopoautot, mönkijät ja moottorikelkat.')}</li>
           <li>
-            <Link href="/ulkomaat/hinnoittelu">Ulkomaan kuljetusten hinnoittelu →</Link>
+            <Link href={localizedPath(locale, '/ulkomaat/hinnoittelu')}>
+              {t('Ulkomaan kuljetusten hinnoittelu →')}
+            </Link>
           </li>
-          <li>Yritysasiakkaille ja toistuville kuljetuksille voimme sopia B2B-hinnoittelun.</li>
-          <li>Hinnat sisältävät alv:n.</li>
-          <li>Kaikki kuljetukset ovat vakuutettuja.</li>
+          <li>
+            {t('Yritysasiakkaille ja toistuville kuljetuksille voimme sopia B2B-hinnoittelun.')}
+          </li>
+          <li>{t('Hinnat sisältävät alv:n.')}</li>
+          <li>{t('Kaikki kuljetukset ovat vakuutettuja.')}</li>
         </ul>
       </section>
     </div>
@@ -127,12 +146,12 @@ export default function FullPriceList({
     <div id="hinnasto-tarkemmin" className={styles.actions}>
       <div className={styles.leadLink}>{leadLink}</div>
       <button type="button" className={styles.summary} onClick={() => setIsOpen(true)}>
-        Näytä hinnasto
+        {t('Näytä hinnasto')}
       </button>
       <dialog
         ref={dialogRef}
         className={styles.dialog}
-        aria-label="Hinnasto"
+        aria-label={t('Hinnasto')}
         onClose={() => setIsOpen(false)}
         onClick={(event) => {
           if (event.target === event.currentTarget) setIsOpen(false);
@@ -140,9 +159,9 @@ export default function FullPriceList({
       >
         <div className={styles.dialogBody}>
           <div className={styles.dialogHeader}>
-            <h2>Hinnasto</h2>
+            <h2>{t('Hinnasto')}</h2>
             <button type="button" autoFocus onClick={() => setIsOpen(false)}>
-              Sulje ✕
+              {t('Sulje ✕')}
             </button>
           </div>
           {content}

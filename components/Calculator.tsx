@@ -1,5 +1,9 @@
 'use client';
 
+import { localizedPath } from '@/lib/i18n';
+
+import { useLocale } from '@/lib/locale-context';
+
 import { useEffect, useRef, useState } from 'react';
 import { calculatePrice, BikeType, PRICING, eur, eurShort, BIKE_OPTIONS } from '@/lib/pricing';
 import { hasCity } from '@/lib/address';
@@ -8,6 +12,7 @@ import FullPriceList from '@/components/FullPriceList';
 import { townFromAddress } from '@/lib/group-transport/validation';
 
 export default function Calculator() {
+  const { locale, t } = useLocale();
   // AddressAutocomplete keeps these in sync with the full formatted address
   // (street, postal code, city) of the picked suggestion.
   const [origin, setOrigin] = useState('');
@@ -32,6 +37,7 @@ export default function Calculator() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const formatPrice = (value: number) => t('{0} €', eur(value, locale));
   const kokonaishinta = price ? price.total : 0;
 
   const requestRef = useRef(0);
@@ -65,18 +71,18 @@ export default function Calculator() {
     const originValue = origin.trim();
     const destinationValue = destination.trim();
     if (!originValue || !destinationValue) {
-      setError('Syötä sekä lähtöpaikka että määränpää.');
+      setError(t('Syötä sekä lähtöpaikka että määränpää.'));
       return;
     }
     if (originValue.toLowerCase() === destinationValue.toLowerCase()) {
-      setError('Lähtöpaikka ja määränpää ovat samat.');
+      setError(t('Lähtöpaikka ja määränpää ovat samat.'));
       return;
     }
     // Hinta-arvioon riittää paikkakunta – tarkkaa osoitetta kysytään vasta
     // tilauslomakkeella. Tämä torjuu vain katuosoitteen ilman paikkakuntaa,
     // jonka Google geokoodaisi arvaamalla väärään kuntaan.
     if (!hasCity(originValue) || !hasCity(destinationValue)) {
-      setError('Kerro myös paikkakunta – pelkkä kaupunki riittää (esim. Tampere).');
+      setError(t('Kerro myös paikkakunta – pelkkä kaupunki riittää (esim. Tampere).'));
       return;
     }
     setLoading(true);
@@ -88,10 +94,11 @@ export default function Calculator() {
       );
       const data = await res.json();
       if (requestId !== requestRef.current) return;
-      if (!res.ok) throw new Error(data.error || 'Reittiä ei löytynyt.');
+      if (!res.ok)
+        throw new Error(typeof data.error === 'string' ? t(data.error) : t('Reittiä ei löytynyt.'));
       setResult({
         km: data.km,
-        duration: data.duration,
+        duration: locale === 'en' ? data.duration.replace(/(\d) t\b/, '$1 h') : data.duration,
         origin: data.origin,
         destination: data.destination,
         positioningToPickupKm: data.positioningToPickupKm ?? 0,
@@ -103,7 +110,7 @@ export default function Calculator() {
       setError(
         error instanceof Error && error.name !== 'TimeoutError' && error.name !== 'TypeError'
           ? error.message
-          : 'Reittipalvelu ei vastaa juuri nyt. Yritä uudelleen.',
+          : t('Reittipalvelu ei vastaa juuri nyt. Yritä uudelleen.'),
       );
     } finally {
       if (requestId === requestRef.current) setLoading(false);
@@ -133,7 +140,7 @@ export default function Calculator() {
               margin: 0,
             }}
           >
-            Laske kuljetuksen hinta
+            {t('Laske kuljetuksen hinta')}
           </h2>
           <p
             style={{
@@ -143,7 +150,10 @@ export default function Calculator() {
               fontSize: '1rem',
             }}
           >
-            {`Hinta määräytyy matkan pituuden, nouto-/jättöpaikan sijainnin ja pyörätyypin mukaan. Peruspyörän hinta alkaen ${PRICING.BASE_FEE} € (sis. ALV).`}
+            {t(
+              'Hinta määräytyy matkan pituuden, nouto-/jättöpaikan sijainnin ja pyörätyypin mukaan. Peruspyörän hinta alkaen {0} € (sis. ALV).',
+              PRICING.BASE_FEE,
+            )}
           </p>
         </div>
 
@@ -151,25 +161,25 @@ export default function Calculator() {
           {/* Vasen puoli */}
           <div className="calc-form">
             <AddressAutocomplete
-              label="Lähtöpaikka"
+              label={t('Lähtöpaikka')}
               value={origin}
               onChange={(value) => updateAddress(setOrigin, value)}
               onSubmit={() => void handleCalculate()}
-              placeholder="esim. Riihimäki"
+              placeholder={t('esim. Riihimäki')}
             />
             <AddressAutocomplete
-              label="Määränpää"
+              label={t('Määränpää')}
               value={destination}
               onChange={(value) => updateAddress(setDestination, value)}
               onSubmit={() => void handleCalculate()}
-              placeholder="esim. Helsinki"
+              placeholder={t('esim. Helsinki')}
             />
 
             <div className="form-group">
-              <label>Pyörätyyppi</label>
+              <label>{t('Pyörätyyppi')}</label>
               {BIKE_OPTIONS.map(({ value: val, label, description }) => {
                 const adjustment = PRICING.TYPE_EXTRA[val];
-                const price = `${adjustment < 0 ? '−' : '+'}${eurShort(Math.abs(adjustment))} €`;
+                const price = `${adjustment < 0 ? '−' : '+'}${t('{0} €', eurShort(Math.abs(adjustment), locale))}`;
                 return (
                   <label
                     key={val}
@@ -184,13 +194,13 @@ export default function Calculator() {
                       checked={bikeType === val}
                     />
                     <span>
-                      {label}
+                      {t(label)}
                       {description && (
                         <span
                           className="bike-type-description"
                           style={{ fontSize: '0.78rem', color: 'var(--muted)', fontWeight: 400 }}
                         >
-                          {description}
+                          {t(description)}
                         </span>
                       )}
                     </span>
@@ -201,7 +211,7 @@ export default function Calculator() {
             </div>
 
             <button onClick={handleCalculate} disabled={loading} className="btn-primary">
-              {loading ? 'Lasketaan...' : 'Laske hinta'}
+              {loading ? t('Lasketaan...') : t('Laske hinta')}
             </button>
           </div>
 
@@ -212,49 +222,48 @@ export default function Calculator() {
               <span className="km-meta">
                 {result
                   ? `${result.origin} → ${result.destination} · ${result.duration}`
-                  : 'Syötä reitti laskeaksesi etäisyyden'}
+                  : t('Syötä reitti laskeaksesi etäisyyden')}
               </span>
             </div>
 
-            <div className="total-price">
-              {price ? `${kokonaishinta.toFixed(2).replace('.', ',')} €` : '0,00 €'}
-            </div>
-            <p className="total-label">Arvioitu kokonaishinta (sis. ALV)</p>
+            <div className="total-price">{formatPrice(kokonaishinta)}</div>
+            <p className="total-label">{t('Arvioitu kokonaishinta (sis. ALV)')}</p>
 
             <div className="breakdown">
               {/* Yksi rivi = yksi luku. Portaiden erittely on tarkoituksella piilossa –
                   se on hinnastossa ja sopimusehdoissa, ei asiakkaan tarjousnäkymässä. */}
               <div className="breakdown-row">
-                <span>{`Perusmaksu (sis. ${PRICING.BASE_KM_INCLUDED} km)`}</span>
-                <span>{price ? `${eur(price.baseFee)} €` : '0,00 €'}</span>
+                <span>{t('Perusmaksu (sis. {0} km)', PRICING.BASE_KM_INCLUDED)}</span>
+                <span>{formatPrice(price?.baseFee ?? 0)}</span>
               </div>
               <div className="breakdown-row">
-                <span>{`Lisäkilometrit (${price ? price.billableKm : 0} km)`}</span>
-                <span>{price ? `${eur(price.kmFee)} €` : '0,00 €'}</span>
+                <span>{t('Lisäkilometrit ({0} km)', price ? price.billableKm : 0)}</span>
+                <span>{formatPrice(price?.kmFee ?? 0)}</span>
               </div>
               {/* Positiointi vain kun sitä laskutetaan – ei turhaa 0 €-riviä lähikeikoille. */}
               {price && price.positioning.fee > 0 && (
                 <div className="breakdown-row">
-                  <span>Positiointi (noutoon ja jätöstä)</span>
-                  <span>{`${eur(price.positioning.fee)} €`}</span>
+                  <span>{t('Positiointi (noutoon ja jätöstä)')}</span>
+                  <span>{formatPrice(price.positioning.fee)}</span>
                 </div>
               )}
               <div className="breakdown-row">
-                <span>Pyörätyyppi</span>
+                <span>{t('Pyörätyyppi')}</span>
                 <span>
-                  {price ? `${price.typeExtra >= 0 ? '+' : ''}${price.typeExtra},00 €` : '+0,00 €'}
+                  {(price?.typeExtra ?? 0) >= 0 ? '+' : '−'}
+                  {formatPrice(Math.abs(price?.typeExtra ?? 0))}
                 </span>
               </div>
               <div className="breakdown-row total-row">
-                <span>Yhteensä (sis. ALV)</span>
-                <span>{price ? `${kokonaishinta.toFixed(2).replace('.', ',')} €` : '0,00 €'}</span>
+                <span>{t('Yhteensä (sis. ALV)')}</span>
+                <span>{formatPrice(kokonaishinta)}</span>
               </div>
             </div>
 
             {loading && (
               <div className="loading-overlay">
                 <div className="spinner" />
-                <span>Haetaan reittiä...</span>
+                <span>{t('Haetaan reittiä...')}</span>
               </div>
             )}
 
@@ -262,22 +271,25 @@ export default function Calculator() {
               <p className="error-text" role="alert">
                 {error}
                 <br />
-                <a href="tel:+358503547763">Soita 050 354 7763</a> tai{' '}
-                <a href="/yhteiskuljetus">tee ennakkoilmoitus</a>.
+                <a href="tel:+358503547763">{t('Soita 050 354 7763')}</a> {t('tai')}{' '}
+                <a href={localizedPath(locale, '/yhteiskuljetus')}>{t('tee ennakkoilmoitus')}</a>.
               </p>
             )}
 
             <a
               href={
                 result && price
-                  ? `/tilauslomake?origin=${encodeURIComponent(result.origin)}&destination=${encodeURIComponent(result.destination)}&bikeType=${bikeType}&price=${kokonaishinta.toFixed(2)}`
+                  ? localizedPath(
+                      locale,
+                      `/tilauslomake?origin=${encodeURIComponent(result.origin)}&destination=${encodeURIComponent(result.destination)}&bikeType=${bikeType}&price=${kokonaishinta.toFixed(2)}`,
+                    )
                   : undefined
               }
               className={`btn-primary btn-order${!result ? ' btn-disabled' : ''}`}
               onClick={!result ? (e) => e.preventDefault() : undefined}
               aria-disabled={!result}
             >
-              Tilaa tämä kuljetus →
+              {t('Tilaa tämä kuljetus')}
             </a>
           </div>
         </div>
@@ -287,12 +299,15 @@ export default function Calculator() {
               <a
                 href={
                   result
-                    ? `/yhteiskuljetus?${new URLSearchParams({ origin: townFromAddress(result.origin), destination: townFromAddress(result.destination), bikeType }).toString()}`
-                    : '/yhteiskuljetus'
+                    ? localizedPath(
+                        locale,
+                        `/yhteiskuljetus?${new URLSearchParams({ origin: townFromAddress(result.origin), destination: townFromAddress(result.destination), bikeType }).toString()}`,
+                      )
+                    : localizedPath(locale, '/yhteiskuljetus')
                 }
                 className="group-transport-link"
               >
-                Ei kiire? Ilmoita ennakkoon
+                {t('Ei kiire? Ilmoita ennakkoon')}
               </a>
             }
           />

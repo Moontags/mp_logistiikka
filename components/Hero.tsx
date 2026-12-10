@@ -1,43 +1,59 @@
+import { createTranslator, type Locale, localizedPath } from '@/lib/i18n';
 import styles from './Hero.module.css';
+import HeroGallery from './HeroGallery';
 
-export default function Hero() {
+export default function Hero({ locale }: { locale: Locale }) {
+  const t = createTranslator(locale);
   return (
     <section id="top" className={`hero-section ${styles.hero}`}>
       <div className={styles.overlay} aria-hidden="true" />
-      <div className="hero-content">
+      <div className={`hero-content ${styles.layout}`}>
         <div className={styles.content}>
           <h1 className={styles.heading}>
-            Luotettavat
+            {t('Luotettavat')}
             <br />
             <span className={styles.headingLine}>
-              Moottoripyörä<span className={styles.accent}>siirrot</span>
+              {t('Moottoripyörä')}
+              {locale === 'en' ? ' ' : ''}
+              <span className={styles.accent}>{t('siirrot')}</span>
             </span>
           </h1>
           <p className={styles.lead}>
-            Tarjoamme kuljetuksia yli 20 vuoden kokemuksella. Toimitamme moottoripyöriä kaikkialle
-            Suomeen ja myös EU-alueelle nopeasti, turvallisesti ja sovitusti.
+            {t(
+              'Tarjoamme kuljetuksia yli 20 vuoden kokemuksella. Toimitamme moottoripyöriä kaikkialle Suomeen ja myös EU-alueelle nopeasti, turvallisesti ja sovitusti.',
+            )}
           </p>
           <div className={styles.actions}>
-            <a href="/hinnasto" className={`${styles.button} ${styles.primary}`}>
-              Laske hinta ↓
+            <a
+              href={localizedPath(locale, '/hinnasto')}
+              className={`${styles.button} ${styles.primary}`}
+            >
+              {t('Laske hinta')}
             </a>
-            <a href="/yhteystiedot" className={`${styles.button} ${styles.secondary}`}>
-              Ota yhteyttä
+            <a
+              href={localizedPath(locale, '/yhteystiedot')}
+              className={`${styles.button} ${styles.secondary}`}
+            >
+              {t('Ota yhteyttä')}
             </a>
           </div>
-          <ul className={styles.trust} aria-label="Palvelumme edut">
-            {['Helppo varaus', 'Nopea toimitus', 'Varma sidonta', 'Vakuutettu kuljetus'].map(
-              (badge) => (
-                <li key={badge} className={styles.badge}>
-                  <span className={styles.check} aria-hidden="true">
-                    ✓
-                  </span>
-                  {badge}
-                </li>
-              ),
-            )}
+          <ul className={styles.trust} aria-label={t('Palvelumme edut')}>
+            {[
+              t('Helppo varaus'),
+              t('Nopea toimitus'),
+              t('Varma sidonta'),
+              t('Vakuutettu kuljetus'),
+            ].map((badge) => (
+              <li key={badge} className={styles.badge}>
+                <span className={styles.check} aria-hidden="true">
+                  ✓
+                </span>
+                {badge}
+              </li>
+            ))}
           </ul>
         </div>
+        <HeroGallery />
       </div>
     </section>
   );

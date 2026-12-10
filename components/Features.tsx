@@ -1,38 +1,42 @@
+import { createTranslator, type Locale, localizedPath } from '@/lib/i18n';
 import Link from 'next/link';
 import styles from './VisualDepth.module.css';
 import { PRICING, startingPrice, eurShort } from '@/lib/pricing';
 
-export default function Features() {
+export default function Features({ locale }: { locale: Locale }) {
+  const t = createTranslator(locale);
   const features = [
     {
       icon: '🔗',
-      title: 'Ammattimainen sidonta',
-      desc: 'Liinoilla ja pehmusteilla – ei naarmuja, ei liikkumista.',
+      title: t('Ammattimainen sidonta'),
+      desc: t('Liinoilla ja pehmusteilla – ei naarmuja, ei liikkumista.'),
     },
     {
       icon: '🛡️',
-      title: 'Vakuutettu kuljetus',
-      desc: 'Kuljetus on vakuutettu lastauksen ja matkan ajaksi.',
+      title: t('Vakuutettu kuljetus'),
+      desc: t('Kuljetus on vakuutettu lastauksen ja matkan ajaksi.'),
     },
     {
       icon: '🗺️',
-      title: 'Suomi & Eurooppa',
-      desc: 'Toimipiste Riihimäellä, kuljetuksia kaikkialle Suomeen ja Eurooppaan.',
+      title: t('Suomi & Eurooppa'),
+      desc: t('Toimipiste Riihimäellä, kuljetuksia kaikkialle Suomeen ja Eurooppaan.'),
     },
     {
       icon: '⚡',
-      title: 'Nopea aikataulu',
-      desc: 'Kuljetus usein jo samana tai seuraavana päivänä.',
+      title: t('Nopea aikataulu'),
+      desc: t('Kuljetus usein jo samana tai seuraavana päivänä.'),
     },
     {
       icon: '📦',
       title: 'Ford Transit L3H2',
-      desc: 'Mahtuu isommatkin pyörät ja skootterit vaivatta.',
+      desc: t('Mahtuu isommatkin pyörät ja skootterit vaivatta.'),
     },
     {
       icon: '🔄',
-      title: 'Yhteiskuljetukset – ilmoita ennakkoon, maksa vähemmän',
-      desc: 'Joustava aikataulu mahdollistaa kuljetusten yhdistämisen. Toteutuminen ja hinta vahvistetaan erikseen.',
+      title: t('Yhteiskuljetukset – ilmoita ennakkoon, maksa vähemmän'),
+      desc: t(
+        'Joustava aikataulu mahdollistaa kuljetusten yhdistämisen. Toteutuminen ja hinta vahvistetaan erikseen.',
+      ),
       href: '/yhteiskuljetus',
     },
   ];
@@ -62,7 +66,7 @@ export default function Features() {
               marginBottom: '0.35rem',
             }}
           >
-            Palvelut
+            {t('Palvelut')}
           </p>
           <h2
             style={{
@@ -74,7 +78,7 @@ export default function Features() {
               margin: '0 0 0.4rem',
             }}
           >
-            Miksi valita MP-Logistiikka?
+            {t('Miksi valita MP-Logistiikka?')}
           </h2>
           <p
             style={{
@@ -84,7 +88,7 @@ export default function Features() {
               margin: 0,
             }}
           >
-            Sujuva palvelu ammattitaidolla.
+            {t('Sujuva palvelu ammattitaidolla.')}
           </p>
         </div>
 
@@ -109,7 +113,7 @@ export default function Features() {
                 }}
               >
                 {f.href ? (
-                  <Link href={f.href} className="feature-card-link">
+                  <Link href={localizedPath(locale, f.href)} className="feature-card-link">
                     {f.title}
                   </Link>
                 ) : (
@@ -150,7 +154,7 @@ export default function Features() {
               margin: '0 0 0.875rem',
             }}
           >
-            Pyörätyypit ja hinnat
+            {t('Pyörätyypit ja hinnat')}
           </h3>
           <div
             style={{
@@ -161,20 +165,26 @@ export default function Features() {
           >
             {[
               {
-                type: 'Mopo / Skootteri',
-                price: `alkaen ${eurShort(startingPrice('scooter'))} €`,
-                desc: `Mopot ja skootterit · −${eurShort(Math.abs(PRICING.TYPE_EXTRA.scooter))} € peruspyörän hinnasta`,
+                type: t('Mopo / Skootteri'),
+                price: t('alkaen {0} €', eurShort(startingPrice('scooter'))),
+                desc: t(
+                  'Mopot ja skootterit · −{0} € peruspyörän hinnasta',
+                  eurShort(Math.abs(PRICING.TYPE_EXTRA.scooter)),
+                ),
               },
               {
-                type: 'Perus / Vakio',
-                price: `alkaen ${eurShort(startingPrice('standard'))} €`,
-                desc: 'Tavallinen moottoripyörä',
+                type: t('Perus / Vakio'),
+                price: t('alkaen {0} €', eurShort(startingPrice('standard'))),
+                desc: t('Tavallinen moottoripyörä'),
                 highlight: true,
               },
               {
-                type: 'Iso / Strike',
-                price: `alkaen ${eurShort(startingPrice('large'))} €`,
-                desc: `≥ 250 kg tai ≥ 1 000 cm³ · +${eurShort(PRICING.TYPE_EXTRA.large)} € peruspyörän hintaan`,
+                type: t('Iso / Strike'),
+                price: t('alkaen {0} €', eurShort(startingPrice('large'))),
+                desc: t(
+                  '≥ 250 kg tai ≥ 1 000 cm³ · +{0} € peruspyörän hintaan',
+                  eurShort(PRICING.TYPE_EXTRA.large),
+                ),
               },
             ].map((b) => (
               <div
@@ -232,8 +242,11 @@ export default function Features() {
               margin: '0.75rem 0 0',
             }}
           >
-            <Link href="/hinnasto#hinnasto-tarkemmin" style={{ color: 'var(--orange)' }}>
-              Tarkka hinnasto ja esimerkkihinnat →
+            <Link
+              href={localizedPath(locale, '/hinnasto#hinnasto-tarkemmin')}
+              style={{ color: 'var(--orange)' }}
+            >
+              {t('Tarkka hinnasto ja esimerkkihinnat →')}
             </Link>
           </p>
         </div>

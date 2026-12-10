@@ -1,5 +1,9 @@
 'use client';
 
+import { localizedPath } from '@/lib/i18n';
+
+import { useLocale } from '@/lib/locale-context';
+
 import { useState, useEffect, useRef } from 'react';
 import FullPriceList from './FullPriceList';
 import styles from './OrderForm.module.css';
@@ -36,19 +40,25 @@ const kuntoraporttiLabels: Record<KuntoraporttiStatus, string> = {
   no: 'Ei',
 };
 
-const bikeLabels: Record<BikeType, string> = {
-  scooter: 'Mopo / Skootteri',
-  standard: 'Perus / Vakio',
-  large: 'Iso / Strike',
-};
-
-const heavyBikeNotice =
-  'Kuljetamme pyöriä noin 300 kg:n omapainoon asti. Erittäin raskaita malleja, kuten Honda Gold Wing, Harley-Davidsonin isot matkapyörät (esim. Electra Glide, Road Glide, Street Glide), BMW K 1600 GT/GTL, Indian Roadmaster ja Chieftain, Kawasaki Vulcan 1700 Voyager ja Triumph Rocket 3, ei voi tilata suoraan laskurin kautta. Kysythän niistä ensin meiltä, niin tarkistamme kuljetuksen mahdollisuuden.';
-
-export default function OrderForm({ prefillOrigin, prefillDestination, prefillBikeType, prefillPrice, mode = 'quote' }: Props) {
+export default function OrderForm({
+  prefillOrigin,
+  prefillDestination,
+  prefillBikeType,
+  prefillPrice,
+  mode = 'quote',
+}: Props) {
+  const { locale, t } = useLocale();
   const isOrder = mode === 'order';
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const heavyBikeNotice = t(
+    'Kuljetamme pyöriä noin 300 kg:n omapainoon asti. Erittäin raskaita malleja, kuten Honda Gold Wing, Harley-Davidsonin isot matkapyörät (esim. Electra Glide, Road Glide, Street Glide), BMW K 1600 GT/GTL, Indian Roadmaster ja Chieftain, Kawasaki Vulcan 1700 Voyager ja Triumph Rocket 3, ei voi tilata suoraan laskurin kautta. Kysythän niistä ensin meiltä, niin tarkistamme kuljetuksen mahdollisuuden.',
+  );
+  const bikeLabels: Record<BikeType, string> = {
+    scooter: t('Mopo / Skootteri'),
+    standard: t('Perus / Vakio'),
+    large: t('Iso / Strike'),
+  };
   const [serverError, setServerError] = useState('');
   const [showPriceList, setShowPriceList] = useState(false);
   const priceDialog = useRef<HTMLDialogElement>(null);
@@ -106,11 +116,11 @@ export default function OrderForm({ prefillOrigin, prefillDestination, prefillBi
           mode,
         }),
       });
-      if (!res.ok) throw new Error('Lähetys epäonnistui');
+      if (!res.ok) throw new Error(t('Lähetys epäonnistui'));
       setSubmitted(true);
       reset();
     } catch {
-      setServerError('Lähetys epäonnistui. Yritä uudelleen tai ota yhteyttä sähköpostitse.');
+      setServerError(t('Lähetys epäonnistui. Yritä uudelleen tai ota yhteyttä sähköpostitse.'));
     } finally {
       setSubmitting(false);
     }
@@ -149,7 +159,14 @@ export default function OrderForm({ prefillOrigin, prefillDestination, prefillBi
 
   if (submitted) {
     return (
-      <section id="tilauslomake" style={{ background: 'transparent', padding: '5rem 1.5rem', borderTop: '1px solid var(--border)' }}>
+      <section
+        id="tilauslomake"
+        style={{
+          background: 'transparent',
+          padding: '5rem 1.5rem',
+          borderTop: '1px solid var(--border)',
+        }}
+      >
         <div style={{ maxWidth: '640px', margin: '0 auto', textAlign: 'center' }}>
           <div
             style={{
@@ -169,12 +186,19 @@ export default function OrderForm({ prefillOrigin, prefillDestination, prefillBi
                 margin: '0 0 0.75rem',
               }}
             >
-              {isOrder ? 'Tilaus vastaanotettu!' : 'Tarjouspyyntö vastaanotettu!'}
+              {isOrder ? t('Tilaus vastaanotettu!') : t('Tarjouspyyntö vastaanotettu!')}
             </h3>
-            <p style={{ fontFamily: 'var(--font-barlow)', color: 'var(--muted)', margin: 0, lineHeight: 1.6 }}>
+            <p
+              style={{
+                fontFamily: 'var(--font-barlow)',
+                color: 'var(--muted)',
+                margin: 0,
+                lineHeight: 1.6,
+              }}
+            >
               {isOrder
-                ? 'Kiitos tilauksestasi! Vahvistamme kuljetuksen sähköpostiisi pian.'
-                : 'Kiitos tarjouspyynnöstäsi! Lähetämme tarjouksen sähköpostiisi pian.'}
+                ? t('Kiitos tilauksestasi! Vahvistamme kuljetuksen sähköpostiisi pian.')
+                : t('Kiitos tarjouspyynnöstäsi! Lähetämme tarjouksen sähköpostiisi pian.')}
             </p>
           </div>
         </div>
@@ -205,7 +229,7 @@ export default function OrderForm({ prefillOrigin, prefillDestination, prefillBi
               marginBottom: '0.25rem',
             }}
           >
-            Kuljetustiedot
+            {t('Kuljetustiedot')}
           </p>
           <h2
             style={{
@@ -217,7 +241,7 @@ export default function OrderForm({ prefillOrigin, prefillDestination, prefillBi
               margin: 0,
             }}
           >
-            {isOrder ? 'Vahvista tilaus' : 'Pyydä tarjous'}
+            {isOrder ? t('Vahvista tilaus') : t('Pyydä tarjous')}
           </h2>
         </div>
 
@@ -242,39 +266,53 @@ export default function OrderForm({ prefillOrigin, prefillDestination, prefillBi
               {/* Name + Phone */}
               <div className="form-row-2">
                 <div>
-                  <label htmlFor="order-name" style={labelStyle}>Nimi *</label>
+                  <label htmlFor="order-name" style={labelStyle}>
+                    {t('Nimi *')}
+                  </label>
                   <input
                     type="text"
                     id="order-name"
                     autoComplete="name"
                     aria-invalid={!!errors.name}
                     aria-describedby={errors.name ? 'order-name-error' : undefined}
-                    {...register('name', { required: 'Nimi on pakollinen' })}
-                    placeholder="Etunimi Sukunimi"
+                    {...register('name', { required: t('Nimi on pakollinen') })}
+                    placeholder={t('Etunimi Sukunimi')}
                     style={inputStyle(!!errors.name)}
                   />
-                  {errors.name && <p id="order-name-error" role="alert" style={errorStyle}>{errors.name.message}</p>}
+                  {errors.name && (
+                    <p id="order-name-error" role="alert" style={errorStyle}>
+                      {errors.name.message}
+                    </p>
+                  )}
                 </div>
                 <div>
-                  <label htmlFor="order-phone" style={labelStyle}>Puhelin *</label>
+                  <label htmlFor="order-phone" style={labelStyle}>
+                    {t('Puhelin *')}
+                  </label>
                   <input
                     type="tel"
                     id="order-phone"
                     autoComplete="tel"
                     aria-invalid={!!errors.phone}
                     aria-describedby={errors.phone ? 'order-phone-error' : undefined}
-                    {...register('phone', { required: 'Puhelinnumero on pakollinen' })}
+                    {...register('phone', { required: t('Puhelinnumero on pakollinen') })}
                     placeholder="050 354 7763"
                     style={inputStyle(!!errors.phone)}
                   />
-                  {errors.phone && <p id="order-phone-error" role="alert" style={errorStyle}>{errors.phone.message}</p>}
+                  {errors.phone && (
+                    <p id="order-phone-error" role="alert" style={errorStyle}>
+                      {errors.phone.message}
+                    </p>
+                  )}
                 </div>
               </div>
 
               {/* Email + Date */}
               <div className="form-row-2">
                 <div>
-                  <label htmlFor="order-email" style={labelStyle}>Sähköposti *</label>
+                  <label htmlFor="order-email" style={labelStyle}>
+                    {t('Sähköposti *')}
+                  </label>
                   <input
                     type="email"
                     id="order-email"
@@ -282,33 +320,48 @@ export default function OrderForm({ prefillOrigin, prefillDestination, prefillBi
                     aria-invalid={!!errors.email}
                     aria-describedby={errors.email ? 'order-email-error' : undefined}
                     {...register('email', {
-                      required: 'Sähköposti on pakollinen',
-                      pattern: { value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/, message: 'Tarkista sähköpostiosoite' },
+                      required: t('Sähköposti on pakollinen'),
+                      pattern: {
+                        value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
+                        message: t('Tarkista sähköpostiosoite'),
+                      },
                     })}
-                    placeholder="sinä@esimerkki.fi"
+                    placeholder={t('sinä@esimerkki.fi')}
                     style={inputStyle(!!errors.email)}
                   />
-                  {errors.email && <p id="order-email-error" role="alert" style={errorStyle}>{errors.email.message}</p>}
+                  {errors.email && (
+                    <p id="order-email-error" role="alert" style={errorStyle}>
+                      {errors.email.message}
+                    </p>
+                  )}
                 </div>
                 <div>
-                  <label htmlFor="order-date" style={labelStyle}>Kuljetuspäivä *</label>
+                  <label htmlFor="order-date" style={labelStyle}>
+                    {t('Kuljetuspäivä *')}
+                  </label>
                   <input
                     type="date"
                     id="order-date"
                     aria-invalid={!!errors.date}
                     aria-describedby={errors.date ? 'order-date-error' : undefined}
-                    {...register('date', { required: 'Päivämäärä on pakollinen' })}
+                    {...register('date', { required: t('Päivämäärä on pakollinen') })}
                     min={today}
                     style={{ ...inputStyle(!!errors.date), colorScheme: 'dark' }}
                   />
-                  {errors.date && <p id="order-date-error" role="alert" style={errorStyle}>{errors.date.message}</p>}
+                  {errors.date && (
+                    <p id="order-date-error" role="alert" style={errorStyle}>
+                      {errors.date.message}
+                    </p>
+                  )}
                 </div>
               </div>
 
               {/* Origin + Destination */}
               <div className="form-row-2">
                 <div>
-                  <label htmlFor="order-origin" style={labelStyle}>Lähtöosoite *</label>
+                  <label htmlFor="order-origin" style={labelStyle}>
+                    {t('Lähtöosoite *')}
+                  </label>
                   <input
                     type="text"
                     id="order-origin"
@@ -316,16 +369,23 @@ export default function OrderForm({ prefillOrigin, prefillDestination, prefillBi
                     aria-invalid={!!errors.origin}
                     aria-describedby={errors.origin ? 'order-origin-error' : undefined}
                     {...register('origin', {
-                      required: 'Lähtöosoite on pakollinen',
-                      validate: (v) => hasCity(v) || 'Lisää myös kaupunki (esim. Kadunnimi 5, Helsinki)',
+                      required: t('Lähtöosoite on pakollinen'),
+                      validate: (v) =>
+                        hasCity(v) || t('Lisää myös kaupunki (esim. Kadunnimi 5, Helsinki)'),
                     })}
-                    placeholder="Kadunnimi 5, Kaupunki"
+                    placeholder={t('Kadunnimi 5, Kaupunki')}
                     style={inputStyle(!!errors.origin)}
                   />
-                  {errors.origin && <p id="order-origin-error" role="alert" style={errorStyle}>{errors.origin.message}</p>}
+                  {errors.origin && (
+                    <p id="order-origin-error" role="alert" style={errorStyle}>
+                      {errors.origin.message}
+                    </p>
+                  )}
                 </div>
                 <div>
-                  <label htmlFor="order-destination" style={labelStyle}>Määränpää *</label>
+                  <label htmlFor="order-destination" style={labelStyle}>
+                    {t('Määränpää *')}
+                  </label>
                   <input
                     type="text"
                     id="order-destination"
@@ -333,20 +393,31 @@ export default function OrderForm({ prefillOrigin, prefillDestination, prefillBi
                     aria-invalid={!!errors.destination}
                     aria-describedby={errors.destination ? 'order-destination-error' : undefined}
                     {...register('destination', {
-                      required: 'Määränpää on pakollinen',
-                      validate: (v) => hasCity(v) || 'Lisää myös kaupunki (esim. Kadunnimi 5, Helsinki)',
+                      required: t('Määränpää on pakollinen'),
+                      validate: (v) =>
+                        hasCity(v) || t('Lisää myös kaupunki (esim. Kadunnimi 5, Helsinki)'),
                     })}
-                    placeholder="Kadunnimi 5, Kaupunki"
+                    placeholder={t('Kadunnimi 5, Kaupunki')}
                     style={inputStyle(!!errors.destination)}
                   />
-                  {errors.destination && <p id="order-destination-error" role="alert" style={errorStyle}>{errors.destination.message}</p>}
+                  {errors.destination && (
+                    <p id="order-destination-error" role="alert" style={errorStyle}>
+                      {errors.destination.message}
+                    </p>
+                  )}
                 </div>
               </div>
 
               {/* Bike type */}
               <div style={isOrder ? { marginBottom: '0.25rem' } : fieldStyle}>
-                <label id="order-bike-type-label" style={labelStyle}>Pyörätyyppi *</label>
-                <div role="radiogroup" aria-labelledby="order-bike-type-label" style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                <label id="order-bike-type-label" style={labelStyle}>
+                  {t('Pyörätyyppi *')}
+                </label>
+                <div
+                  role="radiogroup"
+                  aria-labelledby="order-bike-type-label"
+                  style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}
+                >
                   {(Object.entries(bikeLabels) as [BikeType, string][]).map(([val, label]) => (
                     <label
                       key={val}
@@ -367,9 +438,20 @@ export default function OrderForm({ prefillOrigin, prefillDestination, prefillBi
                         type="radio"
                         value={val}
                         {...register('bikeType', { required: true })}
-                        style={{ accentColor: 'var(--orange)', width: '14px', height: '14px', flexShrink: 0 }}
+                        style={{
+                          accentColor: 'var(--orange)',
+                          width: '14px',
+                          height: '14px',
+                          flexShrink: 0,
+                        }}
                       />
-                      <span style={{ fontFamily: 'var(--font-barlow)', color: 'var(--text)', whiteSpace: 'nowrap' }}>
+                      <span
+                        style={{
+                          fontFamily: 'var(--font-barlow)',
+                          color: 'var(--text)',
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
                         {label}
                       </span>
                     </label>
@@ -378,7 +460,9 @@ export default function OrderForm({ prefillOrigin, prefillDestination, prefillBi
                 {isOrder && (
                   <p className={styles.transportNotice}>
                     <span>{heavyBikeNotice}</span>
-                    <a href="/yhteystiedot">Ota yhteyttä ennen tilaamista →</a>
+                    <a href={localizedPath(locale, '/yhteystiedot')}>
+                      {t('Ota yhteyttä ennen tilaamista →')}
+                    </a>
                   </p>
                 )}
               </div>
@@ -399,7 +483,7 @@ export default function OrderForm({ prefillOrigin, prefillDestination, prefillBi
               {/* Kuntoraportti */}
               {KUNTORAPORTTI_ENABLED && (
                 <div style={fieldStyle}>
-                  <label style={labelStyle}>Kuntoraportti</label>
+                  <label style={labelStyle}>{t('Kuntoraportti')}</label>
                   {krFree ? (
                     <div
                       style={{
@@ -412,14 +496,16 @@ export default function OrderForm({ prefillOrigin, prefillDestination, prefillBi
                         color: '#86efac',
                       }}
                     >
-                      Sisältyy kuljetukseen ✓
+                      {t('Sisältyy kuljetukseen ✓')}
                     </div>
                   ) : (
                     <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                      {([
-                        [false, 'Ei'],
-                        [true, 'Kyllä'],
-                      ] as [boolean, string][]).map(([val, label]) => (
+                      {(
+                        [
+                          [false, t('Ei')],
+                          [true, t('Kyllä')],
+                        ] as [boolean, string][]
+                      ).map(([val, label]) => (
                         <label
                           key={label}
                           style={{
@@ -440,11 +526,26 @@ export default function OrderForm({ prefillOrigin, prefillDestination, prefillBi
                             name="kuntoraportti"
                             checked={kuntoraportti === val}
                             onChange={() => setKuntoraportti(val)}
-                            style={{ accentColor: 'var(--orange)', width: '14px', height: '14px', flexShrink: 0 }}
+                            style={{
+                              accentColor: 'var(--orange)',
+                              width: '14px',
+                              height: '14px',
+                              flexShrink: 0,
+                            }}
                           />
-                          <span style={{ fontFamily: 'var(--font-barlow)', color: 'var(--text)', whiteSpace: 'nowrap' }}>
+                          <span
+                            style={{
+                              fontFamily: 'var(--font-barlow)',
+                              color: 'var(--text)',
+                              whiteSpace: 'nowrap',
+                            }}
+                          >
                             {label}
-                            {val && <span style={{ color: 'var(--orange)', fontWeight: 600 }}>{` +${eurShort(PRICING.KUNTORAPORTTI_FEE)} €`}</span>}
+                            {val && (
+                              <span
+                                style={{ color: 'var(--orange)', fontWeight: 600 }}
+                              >{` +${eurShort(PRICING.KUNTORAPORTTI_FEE)} €`}</span>
+                            )}
                           </span>
                         </label>
                       ))}
@@ -455,14 +556,19 @@ export default function OrderForm({ prefillOrigin, prefillDestination, prefillBi
 
               {/* Estimated price */}
               {prefillPrice !== undefined && prefillPrice > 0 && (
-                <div className={isOrder ? styles.priceSummary : undefined} style={{ ...fieldStyle, marginBottom: 0 }}>
-                  <label htmlFor="transport-price" style={labelStyle}>Kuljetuksen hinta</label>
+                <div
+                  className={isOrder ? styles.priceSummary : undefined}
+                  style={{ ...fieldStyle, marginBottom: 0 }}
+                >
+                  <label htmlFor="transport-price" style={labelStyle}>
+                    {t('Kuljetuksen hinta')}
+                  </label>
                   <input
                     id="transport-price"
                     className={isOrder ? styles.priceValue : undefined}
                     type="text"
                     readOnly
-                    value={`${prefillPrice.toFixed(2)} €`}
+                    value={t('{0} €', prefillPrice.toFixed(2))}
                     style={{
                       ...inputStyle(false),
                       background: 'transparent',
@@ -475,15 +581,22 @@ export default function OrderForm({ prefillOrigin, prefillDestination, prefillBi
                   />
                 </div>
               )}
-            {!isOrder && (
-              <button type="button" className={`${styles.priceLink} ${styles.desktopPriceLink}`} onClick={() => setShowPriceList(true)}>
-                Näytä hinnasto
-              </button>
-            )}
+              {!isOrder && (
+                <button
+                  type="button"
+                  className={`${styles.priceLink} ${styles.desktopPriceLink}`}
+                  onClick={() => setShowPriceList(true)}
+                >
+                  {t('Näytä hinnasto')}
+                </button>
+              )}
             </div>
 
             {/* Right – steps + notes + submit */}
-            <div className={isOrder ? styles.orderRight : styles.rightColumn} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            <div
+              className={isOrder ? styles.orderRight : styles.rightColumn}
+              style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}
+            >
               {/* Miten se toimii? */}
               <div
                 style={{
@@ -502,17 +615,38 @@ export default function OrderForm({ prefillOrigin, prefillDestination, prefillBi
                     margin: '0 0 0.875rem',
                   }}
                 >
-                  Miten se toimii?
+                  {t('Miten se toimii?')}
                 </h3>
                 {[
-                  { n: '1', title: 'Täytä lomake', desc: 'Syötä yhteystietosi ja reitin tiedot.' },
-                  { n: '2', title: 'Vahvistus', desc: 'Soitamme tai vahvistamme sähköpostitse.' },
-                  { n: '3', title: 'Kuljetus', desc: 'Noudamme pyörän ja toimitamme sen turvallisesti.' },
-                  { n: '4', title: 'Maksu', desc: 'Kortti, MobilePay tai lasku kuljetuksen jälkeen.' },
+                  {
+                    n: '1',
+                    title: t('Täytä lomake'),
+                    desc: t('Syötä yhteystietosi ja reitin tiedot.'),
+                  },
+                  {
+                    n: '2',
+                    title: t('Vahvistus'),
+                    desc: t('Soitamme tai vahvistamme sähköpostitse.'),
+                  },
+                  {
+                    n: '3',
+                    title: t('Kuljetus'),
+                    desc: t('Noudamme pyörän ja toimitamme sen turvallisesti.'),
+                  },
+                  {
+                    n: '4',
+                    title: t('Maksu'),
+                    desc: t('Kortti, MobilePay tai lasku kuljetuksen jälkeen.'),
+                  },
                 ].map((step) => (
                   <div
                     key={step.n}
-                    style={{ display: 'flex', gap: '0.75rem', marginBottom: '0.625rem', alignItems: 'flex-start' }}
+                    style={{
+                      display: 'flex',
+                      gap: '0.75rem',
+                      marginBottom: '0.625rem',
+                      alignItems: 'flex-start',
+                    }}
                   >
                     <div
                       style={{
@@ -534,10 +668,26 @@ export default function OrderForm({ prefillOrigin, prefillDestination, prefillBi
                       {step.n}
                     </div>
                     <div>
-                      <p style={{ fontFamily: 'var(--font-barlow)', fontWeight: 600, color: 'var(--text)', margin: '0 0 0.1rem', fontSize: '0.875rem' }}>
+                      <p
+                        style={{
+                          fontFamily: 'var(--font-barlow)',
+                          fontWeight: 600,
+                          color: 'var(--text)',
+                          margin: '0 0 0.1rem',
+                          fontSize: '0.875rem',
+                        }}
+                      >
                         {step.title}
                       </p>
-                      <p style={{ fontFamily: 'var(--font-barlow)', color: 'var(--muted)', margin: 0, fontSize: '0.8rem', lineHeight: 1.4 }}>
+                      <p
+                        style={{
+                          fontFamily: 'var(--font-barlow)',
+                          color: 'var(--muted)',
+                          margin: 0,
+                          fontSize: '0.8rem',
+                          lineHeight: 1.4,
+                        }}
+                      >
                         {step.desc}
                       </p>
                     </div>
@@ -553,11 +703,13 @@ export default function OrderForm({ prefillOrigin, prefillDestination, prefillBi
                 }}
               >
                 <div style={fieldStyle}>
-                  <label htmlFor="order-notes" style={labelStyle}>Lisätiedot</label>
+                  <label htmlFor="order-notes" style={labelStyle}>
+                    {t('Lisätiedot')}
+                  </label>
                   <textarea
                     id="order-notes"
                     {...register('notes')}
-                    placeholder="Pyörän merkki/malli, erityisohjeet ja kellonaikatoiveet"
+                    placeholder={t('Pyörän merkki/malli, erityisohjeet ja kellonaikatoiveet')}
                     rows={3}
                     style={{ ...inputStyle(false), resize: 'vertical', minHeight: '68px' }}
                   />
@@ -603,17 +755,26 @@ export default function OrderForm({ prefillOrigin, prefillDestination, prefillBi
                   }}
                   onMouseOver={(e) => {
                     if (!submitting)
-                      (e.currentTarget as HTMLButtonElement).style.background = 'var(--orange-light)';
+                      (e.currentTarget as HTMLButtonElement).style.background =
+                        'var(--orange-light)';
                   }}
                   onMouseOut={(e) => {
                     (e.currentTarget as HTMLButtonElement).style.background = 'var(--orange)';
                   }}
                 >
-                  {submitting ? 'Lähetetään...' : isOrder ? 'Lähetä tilaus' : 'Lähetä tarjous'}
+                  {submitting
+                    ? t('Lähetetään...')
+                    : isOrder
+                      ? t('Lähetä tilaus')
+                      : t('Lähetä tarjous')}
                 </button>
                 {!isOrder && (
-                  <button type="button" className={`${styles.priceLink} ${styles.mobilePriceLink}`} onClick={() => setShowPriceList(true)}>
-                    Näytä hinnasto
+                  <button
+                    type="button"
+                    className={`${styles.priceLink} ${styles.mobilePriceLink}`}
+                    onClick={() => setShowPriceList(true)}
+                  >
+                    {t('Näytä hinnasto')}
                   </button>
                 )}
               </div>
@@ -633,9 +794,9 @@ export default function OrderForm({ prefillOrigin, prefillDestination, prefillBi
             >
               <div className={styles.priceDialogBody}>
                 <div className={styles.priceDialogHeader}>
-                  <h2 id="price-dialog-title">Hinnasto</h2>
+                  <h2 id="price-dialog-title">{t('Hinnasto')}</h2>
                   <button type="button" autoFocus onClick={() => setShowPriceList(false)}>
-                    Sulje ✕
+                    {t('Sulje ✕')}
                   </button>
                 </div>
                 <FullPriceList leadLink={null} initiallyOpen />
@@ -654,8 +815,16 @@ export default function OrderForm({ prefillOrigin, prefillDestination, prefillBi
               flexWrap: 'wrap',
             }}
           >
-            <p style={{ fontFamily: 'var(--font-barlow)', fontWeight: 600, color: 'var(--text)', margin: 0, fontSize: '0.875rem' }}>
-              Epäselvää? Soita suoraan.
+            <p
+              style={{
+                fontFamily: 'var(--font-barlow)',
+                fontWeight: 600,
+                color: 'var(--text)',
+                margin: 0,
+                fontSize: '0.875rem',
+              }}
+            >
+              {t('Epäselvää? Soita suoraan.')}
             </p>
             <a
               href="tel:+358503547763"
@@ -681,8 +850,15 @@ export default function OrderForm({ prefillOrigin, prefillDestination, prefillBi
             >
               info@mp-logistiikka.fi
             </a>
-            <p style={{ fontFamily: 'var(--font-barlow)', color: 'var(--muted)', margin: 0, fontSize: '0.8rem' }}>
-              Ma–La klo 8–18
+            <p
+              style={{
+                fontFamily: 'var(--font-barlow)',
+                color: 'var(--muted)',
+                margin: 0,
+                fontSize: '0.8rem',
+              }}
+            >
+              {t('Ma–La klo 8–18')}
             </p>
           </div>
         </form>

@@ -30,8 +30,8 @@ export type VehicleGroup = {
   entries: PricingEntry[];
 };
 
-export function formatEur(value: number) {
-  return new Intl.NumberFormat('fi-FI', {
+export function formatEur(value: number, locale = 'fi-FI') {
+  return new Intl.NumberFormat(locale, {
     style: 'currency',
     currency: 'EUR',
     maximumFractionDigits: value % 1 === 0 ? 0 : 2,

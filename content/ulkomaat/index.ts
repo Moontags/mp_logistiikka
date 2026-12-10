@@ -1,4 +1,5 @@
 import type { ComponentType } from 'react';
+import type { Locale } from '@/lib/i18n';
 import type { PricingEntry } from '@/lib/ferryPricing';
 import kuljetushinta from './articles/kuljetushinta.json';
 import KuljetushintaBody from './articles/kuljetushinta';
@@ -20,7 +21,7 @@ export type Article = {
   mainImage: LocalImage | null;
   author: { name: string } | null;
   categories: { id: string; title: string }[];
-  Body: ComponentType;
+  Body: ComponentType<{ locale: Locale }>;
 };
 
 export const posts: Article[] = [{ ...kuljetushinta, Body: KuljetushintaBody }].sort((a, b) =>

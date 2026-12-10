@@ -1,68 +1,23 @@
 'use client';
 
-import Image from 'next/image';
-import styles from './VisualDepth.module.css';
-import { useState, useEffect, useRef, type PointerEvent } from 'react';
+import { useLocale } from '@/lib/locale-context';
 
-const galleryItems = [
-  { src: '/images/ramppi.jpeg', alt: 'Ajorampit lastauksen aikana' },
-  { src: '/images/harley.jpeg', alt: 'Harley-Davidson lastattuna kyytiin' },
-  { src: '/images/motoguzi.jpeg', alt: 'Moto Guzzi -moottoripyörä' },
-  { src: '/images/Royal.jpeg', alt: 'Royal Enfield lastattuna kyytiin' },
-  { src: '/images/bmw-xr.jpeg', alt: 'BMW XR lastattuna kyytiin' },
-  { src: '/images/mp1.jpeg', alt: 'Moottoripyörä lastattuna' },
-  { src: '/images/bike3.jpeg', alt: 'BMW S1000R lastattuna kyytiin' },
-  { src: '/images/pappa.jpeg', alt: 'Moottoripyörä lastattuna kyytiin' },
-  { src: '/images/mopo.jpeg', alt: 'Mopo lastattuna kuljetukseen' },
-  { src: '/images/KTM690.jpeg', alt: 'KTM 690 lastattuna kyytiin' },
-  { src: '/images/KTM990.jpeg', alt: 'KTM 990 lastattuna kyytiin' },
-  { src: '/images/ktm3.jpeg', alt: 'KTM lastattuna kyytiin' },
-  { src: '/images/sidonta.jpg', alt: 'Sidontavyöt kuljetuksessa' },
-  { src: '/images/ninja.png', alt: 'Kawasaki Ninja lastattuna kyytiin' },
-  { src: '/images/yamaha1.jpeg', alt: 'Yamaha lastattuna kyytiin' },
-  { src: '/images/suzuki1.jpeg', alt: 'Suzuki lastattuna kyytiin' },
-];
+import Image from 'next/image';
+import { galleryPreviews as galleryItems } from '@/lib/gallery';
+import styles from './VisualDepth.module.css';
+import { useState } from 'react';
 
 const total = galleryItems.length;
 
 export default function Gallery() {
+  const { t } = useLocale();
   const [index, setIndex] = useState(0);
-  const [cols, setCols] = useState(3);
-  const swipeStart = useRef<{ x: number; y: number; pointerId: number } | null>(null);
-
-  useEffect(() => {
-    const update = () => setCols(window.innerWidth >= 768 ? 3 : 1);
-    update();
-    window.addEventListener('resize', update);
-    return () => window.removeEventListener('resize', update);
-  }, []);
+  const [mobileIndex, setMobileIndex] = useState(0);
 
   const prev = () => setIndex((i) => (i - 1 + total) % total);
   const next = () => setIndex((i) => (i + 1) % total);
 
-  const startSwipe = (event: PointerEvent<HTMLDivElement>) => {
-    if (!event.isPrimary) {
-      swipeStart.current = null;
-      return;
-    }
-    if (event.pointerType !== 'touch' || window.innerWidth >= 768) return;
-    swipeStart.current = { x: event.clientX, y: event.clientY, pointerId: event.pointerId };
-    event.currentTarget.setPointerCapture(event.pointerId);
-  };
-
-  const finishSwipe = (event: PointerEvent<HTMLDivElement>) => {
-    const start = swipeStart.current;
-    swipeStart.current = null;
-    if (!start || start.pointerId !== event.pointerId || window.innerWidth >= 768) return;
-    const dx = event.clientX - start.x;
-    const dy = event.clientY - start.y;
-    // Ignore taps and vertical gestures so normal page scrolling stays natural.
-    if (Math.abs(dx) < 40 || Math.abs(dx) <= Math.abs(dy) * 1.25) return;
-    if (dx < 0) next();
-    else prev();
-  };
-
-  const visibleItems = Array.from({ length: cols }, (_, i) => galleryItems[(index + i) % total]);
+  const visibleItems = Array.from({ length: 3 }, (_, i) => galleryItems[(index + i) % total]);
 
   return (
     <section
@@ -88,7 +43,7 @@ export default function Gallery() {
               marginBottom: '0.5rem',
             }}
           >
-            Kuvagalleria
+            {t('Kuvagalleria')}
           </p>
           <h2
             style={{
@@ -100,28 +55,51 @@ export default function Gallery() {
               margin: 0,
             }}
           >
-            Palvelukuvia
+            {t('Palvelukuvia')}
           </h2>
         </div>
 
-        {/* Carousel */}
-        <div>
+        {/* Native horizontal scrolling keeps mobile gestures inside the gallery. */}
+        <div className={styles.mobileGallery}>
           <div
-            className={styles.gallerySwipe}
-            onPointerDown={startSwipe}
-            onPointerUp={finishSwipe}
-            onPointerCancel={() => {
-              swipeStart.current = null;
-            }}
-            onLostPointerCapture={() => {
-              swipeStart.current = null;
-            }}
-            style={{
-              display: 'grid',
-              gridTemplateColumns: `repeat(${cols}, 1fr)`,
-              gap: '1rem',
+            className={styles.mobileTrack}
+            tabIndex={0}
+            role="group"
+            aria-label={t('Palvelukuvat. Pyyhkäise vasemmalle tai oikealle.')}
+            onScroll={(event) => {
+              const track = event.currentTarget;
+              if (track.clientWidth > 0) {
+                setMobileIndex(
+                  Math.max(
+                    0,
+                    Math.min(total - 1, Math.round(track.scrollLeft / track.clientWidth)),
+                  ),
+                );
+              }
             }}
           >
+            {galleryItems.map((item, i) => (
+              <div key={item.src} className={`${styles.galleryCard} ${styles.mobileSlide}`}>
+                <Image
+                  src={item.src}
+                  alt={t(item.alt)}
+                  fill
+                  unoptimized
+                  loading={i === 0 ? 'eager' : 'lazy'}
+                  draggable={false}
+                  style={{ objectFit: 'cover' }}
+                />
+              </div>
+            ))}
+          </div>
+          <p className={styles.galleryCounter} aria-live="polite" aria-atomic="true">
+            {t('Kuva')} {mobileIndex + 1} / {total}
+          </p>
+        </div>
+
+        {/* Desktop carousel retains its arrows and image selectors. */}
+        <div className={styles.desktopGallery}>
+          <div className={styles.galleryGrid}>
             {visibleItems.map((item, i) => (
               <div
                 key={`${index}-${i}`}
@@ -136,10 +114,10 @@ export default function Gallery() {
               >
                 <Image
                   src={item.src}
-                  alt={item.alt}
+                  alt={t(item.alt)}
                   fill
                   draggable={false}
-                  sizes="(max-width: 768px) 100vw, 33vw"
+                  unoptimized
                   style={{ objectFit: 'cover' }}
                 />
               </div>
@@ -158,7 +136,7 @@ export default function Gallery() {
           >
             <button
               onClick={prev}
-              aria-label="Edellinen"
+              aria-label={t('Edellinen')}
               style={btnStyle}
               className={styles.galleryControl}
             >
@@ -170,7 +148,7 @@ export default function Gallery() {
                 <button
                   key={i}
                   onClick={() => setIndex(i)}
-                  aria-label={`Kuva ${i + 1}`}
+                  aria-label={t('Kuva {0}', i + 1)}
                   aria-current={i === index ? 'true' : undefined}
                   className={`${styles.galleryDot}${i === index ? ` ${styles.galleryDotActive}` : ''}`}
                 />
@@ -179,28 +157,28 @@ export default function Gallery() {
 
             <button
               onClick={next}
-              aria-label="Seuraava"
+              aria-label={t('Seuraava')}
               style={btnStyle}
               className={styles.galleryControl}
             >
               →
             </button>
           </div>
-
-          <p
-            style={{
-              fontFamily: 'var(--font-barlow)',
-              color: 'var(--muted)',
-              fontSize: '0.82rem',
-              lineHeight: 1.6,
-              textAlign: 'center',
-              marginTop: '1.25rem',
-            }}
-          >
-            Turvallinen kuljetus varmistetaan rampeilla, etupyörätuilla ja kestävillä
-            sidontaliinoilla. Kuljetustilaa kahdelle pienemmälle moottoripyörälle.
-          </p>
         </div>
+        <p
+          style={{
+            fontFamily: 'var(--font-barlow)',
+            color: 'var(--muted)',
+            fontSize: '0.82rem',
+            lineHeight: 1.6,
+            textAlign: 'center',
+            marginTop: '1.25rem',
+          }}
+        >
+          {t(
+            'Turvallinen kuljetus varmistetaan rampeilla, etupyörätuilla ja kestävillä sidontaliinoilla. Kuljetustilaa kahdelle pienemmälle moottoripyörälle.',
+          )}
+        </p>
       </div>
     </section>
   );
