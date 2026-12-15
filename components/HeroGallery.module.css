@@ -15,7 +15,13 @@
 .image {
   object-fit: cover;
   mask-image:
-    linear-gradient(to right, transparent, black var(--left-fade, 20%)),
+    linear-gradient(
+      to right,
+      transparent,
+      black var(--side-fade, 20%),
+      black calc(100% - var(--side-fade, 20%)),
+      transparent
+    ),
     linear-gradient(to top, transparent, black 24%);
   mask-composite: intersect;
 }
@@ -97,7 +103,7 @@
 
 @media (max-width: 767px) {
   .image {
-    --left-fade: 12%;
+    --side-fade: 12%;
   }
 
   .arrow {

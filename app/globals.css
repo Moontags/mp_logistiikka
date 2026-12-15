@@ -43,7 +43,11 @@ body::before {
   content: '';
   position: fixed;
   inset: 0;
-  background: rgba(10, 10, 10, 0.82);
+  background:
+    radial-gradient(ellipse at 75% 20%, rgba(232, 93, 26, 0.08), transparent 60%),
+    linear-gradient(rgba(240, 237, 232, 0.032) 1px, transparent 1px) 0 0 / 44px 44px,
+    linear-gradient(90deg, rgba(240, 237, 232, 0.032) 1px, transparent 1px) 0 0 / 44px 44px,
+    rgba(10, 10, 10, 0.87);
   z-index: 0;
   pointer-events: none;
 }
@@ -74,7 +78,6 @@ h1, h2, h3, h4 {
   justify-content: center;
   min-width: 44px;
   min-height: 44px;
-  border: 1px solid var(--orange);
   border-radius: 4px;
   color: var(--text);
   background: var(--surface);
