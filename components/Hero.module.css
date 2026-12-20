@@ -156,7 +156,6 @@
   .heading {
     font-size: clamp(1.8rem, 9vw, 7rem);
     line-height: 1;
-    overflow-wrap: break-word;
   }
 
   .headingLine {
@@ -237,9 +236,13 @@
     0 4px 14px rgba(0, 0, 0, 0.12);
 }
 
+.lead:has(+ .greeting) {
+  margin-bottom: 1rem;
+}
+
 .greeting {
   max-width: 520px;
-  margin: 1.75rem 0 0;
+  margin: 0 0 2rem;
   color: #d1cec7;
   text-shadow: 0 1px 8px rgba(0, 0, 0, 0.48);
   font-size: 0.9375rem;

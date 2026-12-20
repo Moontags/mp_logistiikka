@@ -15,7 +15,8 @@ export default function Hero({ locale }: { locale: Locale }) {
             <br />
             <span className={styles.headingLine}>
               {t('Moottoripyörä')}
-              {locale === 'en' ? ' ' : ''}
+              {/* Pitkä yhdyssana saa katketa vain tästä kohdasta, ei kesken sanaa. */}
+              {locale === 'en' ? ' ' : <wbr />}
               <span className={styles.accent}>{t('siirrot')}</span>
             </span>
           </h1>
@@ -24,6 +25,12 @@ export default function Hero({ locale }: { locale: Locale }) {
               'Tarjoamme kuljetuksia yli 20 vuoden kokemuksella. Toimitamme moottoripyöriä kaikkialle Suomeen ja myös EU-alueelle nopeasti, turvallisesti ja sovitusti.',
             )}
           </p>
+          <SeasonGreeting
+            className={styles.greeting}
+            text={t(
+              'Kiitos asiakkaille ja yhteistyökumppaneille kuluneesta vuodesta!\nHyvää joulua ja onnellista uutta vuotta!',
+            )}
+          />
           <div className={styles.actions}>
             <a
               href={localizedPath(locale, '/hinnasto')}
@@ -53,12 +60,6 @@ export default function Hero({ locale }: { locale: Locale }) {
               </li>
             ))}
           </ul>
-          <SeasonGreeting
-            className={styles.greeting}
-            text={t(
-              'Kiitos asiakkaille ja yhteistyökumppaneille kuluneesta vuodesta!\nHyvää joulua ja onnellista uutta vuotta!',
-            )}
-          />
         </div>
         <HeroGallery />
       </div>
