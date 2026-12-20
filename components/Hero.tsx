@@ -56,7 +56,7 @@ export default function Hero({ locale }: { locale: Locale }) {
           <SeasonGreeting
             className={styles.greeting}
             text={t(
-              'Kiitos asiakkaille ja yhteistyökumppaneille kuluneesta vuodesta! Hyvää joulua ja onnellista uutta vuotta!',
+              'Kiitos asiakkaille ja yhteistyökumppaneille kuluneesta vuodesta!\nHyvää joulua ja onnellista uutta vuotta!',
             )}
           />
         </div>
