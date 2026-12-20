@@ -8,7 +8,7 @@ export async function generateMetadata({ params }: LocaleParams): Promise<Metada
   return {
     title: t('Moottoripyöräkuljetusten palvelut | MP-Logistiikka'),
     description: t(
-      'Tutustu MP-Logistiikan moottoripyöräkuljetuksiin Suomessa ja Euroopassa sekä joustaviin yhteiskuljetuksiin.',
+      'Tutustu MP-Logistiikan moottoripyöräkuljetuksiin Suomessa.',
     ),
     alternates: pageAlternates(locale, '/palvelut'),
   };

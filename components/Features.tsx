@@ -2,6 +2,7 @@ import { createTranslator, type Locale, localizedPath } from '@/lib/i18n';
 import Link from 'next/link';
 import styles from './VisualDepth.module.css';
 import { PRICING, startingPrice, eurShort } from '@/lib/pricing';
+import { YHTEISKULJETUS_ENABLED } from '@/lib/features';
 
 export default function Features({ locale }: { locale: Locale }) {
   const t = createTranslator(locale);
@@ -31,14 +32,18 @@ export default function Features({ locale }: { locale: Locale }) {
       title: 'Ford Transit L3H2',
       desc: t('Mahtuu isommatkin pyörät ja skootterit vaivatta.'),
     },
-    {
-      icon: '🔄',
-      title: t('Yhteiskuljetukset – ilmoita ennakkoon, maksa vähemmän'),
-      desc: t(
-        'Joustava aikataulu mahdollistaa kuljetusten yhdistämisen. Toteutuminen ja hinta vahvistetaan erikseen.',
-      ),
-      href: '/yhteiskuljetus',
-    },
+    ...(YHTEISKULJETUS_ENABLED
+      ? [
+          {
+            icon: '🔄',
+            title: t('Yhteiskuljetukset – ilmoita ennakkoon, maksa vähemmän'),
+            desc: t(
+              'Joustava aikataulu mahdollistaa kuljetusten yhdistämisen. Toteutuminen ja hinta vahvistetaan erikseen.',
+            ),
+            href: '/yhteiskuljetus',
+          },
+        ]
+      : []),
   ];
 
   return (

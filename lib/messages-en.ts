@@ -49,8 +49,8 @@ export const english: Readonly<Record<string, string>> = {
     'Need motorcycle transport? Calculate the price, request a quote or register your interest in shared transport.',
   'Moottoripyöräkuljetusten palvelut | MP-Logistiikka':
     'Motorcycle transport services | MP-Logistiikka',
-  'Tutustu MP-Logistiikan moottoripyöräkuljetuksiin Suomessa ja Euroopassa sekä joustaviin yhteiskuljetuksiin.':
-    "Explore MP-Logistiikka's motorcycle transport services across Finland and Europe, including flexible shared transport.",
+  'Tutustu MP-Logistiikan moottoripyöräkuljetuksiin Suomessa.':
+    "Explore MP-Logistiikka's motorcycle transport services across Finland.",
   'Sopimusehdot | MP-Logistiikka': 'Terms and conditions | MP-Logistiikka',
   'MP-Logistiikan sopimusehdot moottoripyörä-, skootteri- ja mopokuljetuksille. Voimassa 1.8.2026 alkaen.':
     "MP-Logistiikka's terms for motorcycle, scooter and moped transport. Effective 1 August 2026.",

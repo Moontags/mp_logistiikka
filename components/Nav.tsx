@@ -7,7 +7,7 @@ import { useLocale } from '@/lib/locale-context';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { KUNTORAPORTTI_ENABLED } from '@/lib/features';
+import { KUNTORAPORTTI_ENABLED, ULKOMAAT_ENABLED, YHTEISKULJETUS_ENABLED } from '@/lib/features';
 
 const navLinks = [
   { label: 'Tilaa kuljetus', href: '/hinnasto' },
@@ -15,7 +15,11 @@ const navLinks = [
   { label: 'Yhteiskuljetus', href: '/yhteiskuljetus' },
   { label: 'Ulkomaat', href: '/ulkomaat' },
   { label: 'Yhteystiedot', href: '/yhteystiedot' },
-];
+].filter(
+  (link) =>
+    (YHTEISKULJETUS_ENABLED || link.href !== '/yhteiskuljetus') &&
+    (ULKOMAAT_ENABLED || link.href !== '/ulkomaat'),
+);
 
 export default function Nav() {
   const pathname = usePathname();

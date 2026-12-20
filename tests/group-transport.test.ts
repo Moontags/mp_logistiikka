@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { YHTEISKULJETUS_ENABLED } from '../lib/features';
 import assert from 'node:assert/strict';
 import {
   validateRegistration,
@@ -148,6 +149,11 @@ test('API rejects invalid requests before SMTP is called', async () => {
       headers: { Origin: origin, 'Content-Type': 'application/json' },
       body: JSON.stringify(data),
     });
+  if (!YHTEISKULJETUS_ENABLED) {
+    // Piilotettuna lomakkeen API ei ota vastaan mitään.
+    assert.equal((await POST(make({ ...valid, website: '' }))).status, 404);
+    return;
+  }
   assert.equal((await POST(make(valid, 'https://evil.invalid'))).status, 403);
   assert.equal((await POST(make({ ...valid, website: 'bot' }))).status, 400);
   assert.equal((await POST(make({ ...valid, website: '', email: 'bad' }))).status, 400);

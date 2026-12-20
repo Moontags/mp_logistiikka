@@ -2,10 +2,11 @@ import type { MetadataRoute } from 'next';
 
 import { localizedPath } from '@/lib/i18n';
 import { posts } from '@/content/ulkomaat';
+import { ULKOMAAT_ENABLED, YHTEISKULJETUS_ENABLED } from '@/lib/features';
 
 const BASE_URL = 'https://www.mp-logistiikka.fi';
 
-const staticRoutes: MetadataRoute.Sitemap = [
+const allStaticRoutes: MetadataRoute.Sitemap = [
   { url: BASE_URL, changeFrequency: 'weekly', priority: 1 },
   { url: `${BASE_URL}/hinnasto`, changeFrequency: 'monthly', priority: 0.9 },
   { url: `${BASE_URL}/tilauslomake`, changeFrequency: 'monthly', priority: 0.9 },
@@ -18,8 +19,15 @@ const staticRoutes: MetadataRoute.Sitemap = [
   { url: `${BASE_URL}/sopimusehdot`, changeFrequency: 'yearly', priority: 0.3 },
 ];
 
+const staticRoutes = allStaticRoutes.filter((route) => {
+  const path = new URL(route.url).pathname;
+  if (!YHTEISKULJETUS_ENABLED && path.startsWith('/yhteiskuljetus')) return false;
+  if (!ULKOMAAT_ENABLED && path.startsWith('/ulkomaat')) return false;
+  return true;
+});
+
 export default function sitemap(): MetadataRoute.Sitemap {
-  const postRoutes: MetadataRoute.Sitemap = posts
+  const postRoutes: MetadataRoute.Sitemap = (ULKOMAAT_ENABLED ? posts : [])
     .filter((post) => post.slug)
     .map((post) => ({
       url: `${BASE_URL}/ulkomaat/${post.slug}`,

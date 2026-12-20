@@ -1,6 +1,7 @@
 'use client';
 
 import { type Locale, type Translator, localizedPath } from '@/lib/i18n';
+import { ULKOMAAT_ENABLED, YHTEISKULJETUS_ENABLED } from '@/lib/features';
 
 import { useLocale } from '@/lib/locale-context';
 
@@ -119,17 +120,21 @@ export default function FullPriceList({
               'Ajopalvelu: kuljettajamme voi ajaa pyörän perille – usein trailerikuljetusta edullisempi.',
             )}
           </li>
-          <li>
-            {t(
-              'Yhdistetyt kuljetukset: kun reitti ja ajankohta ilmoitetaan etukäteen, voimme yhdistää kuljetuksia ja hinta laskee.',
-            )}
-          </li>
+          {YHTEISKULJETUS_ENABLED && (
+            <li>
+              {t(
+                'Yhdistetyt kuljetukset: kun reitti ja ajankohta ilmoitetaan etukäteen, voimme yhdistää kuljetuksia ja hinta laskee.',
+              )}
+            </li>
+          )}
           <li>{t('Kuljetamme myös mopot, mopoautot, mönkijät ja moottorikelkat.')}</li>
-          <li>
-            <Link href={localizedPath(locale, '/ulkomaat/hinnoittelu')}>
-              {t('Ulkomaan kuljetusten hinnoittelu →')}
-            </Link>
-          </li>
+          {ULKOMAAT_ENABLED && (
+            <li>
+              <Link href={localizedPath(locale, '/ulkomaat/hinnoittelu')}>
+                {t('Ulkomaan kuljetusten hinnoittelu →')}
+              </Link>
+            </li>
+          )}
           <li>
             {t('Yritysasiakkaille ja toistuville kuljetuksille voimme sopia B2B-hinnoittelun.')}
           </li>
@@ -144,7 +149,7 @@ export default function FullPriceList({
 
   return (
     <div id="hinnasto-tarkemmin" className={styles.actions}>
-      <div className={styles.leadLink}>{leadLink}</div>
+      {leadLink && <div className={styles.leadLink}>{leadLink}</div>}
       <button type="button" className={styles.summary} onClick={() => setIsOpen(true)}>
         {t('Näytä hinnasto')}
       </button>

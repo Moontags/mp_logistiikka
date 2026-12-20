@@ -1,6 +1,7 @@
 'use client';
 
 import { localizedPath } from '@/lib/i18n';
+import { YHTEISKULJETUS_ENABLED } from '@/lib/features';
 
 import { useLocale } from '@/lib/locale-context';
 
@@ -271,8 +272,17 @@ export default function Calculator() {
               <p className="error-text" role="alert">
                 {error}
                 <br />
-                <a href="tel:+358503547763">{t('Soita 050 354 7763')}</a> {t('tai')}{' '}
-                <a href={localizedPath(locale, '/yhteiskuljetus')}>{t('tee ennakkoilmoitus')}</a>.
+                <a href="tel:+358503547763">{t('Soita 050 354 7763')}</a>
+                {YHTEISKULJETUS_ENABLED && (
+                  <>
+                    {' '}
+                    {t('tai')}{' '}
+                    <a href={localizedPath(locale, '/yhteiskuljetus')}>
+                      {t('tee ennakkoilmoitus')}
+                    </a>
+                  </>
+                )}
+                .
               </p>
             )}
 
@@ -296,19 +306,21 @@ export default function Calculator() {
         <div className="calculator-actions">
           <FullPriceList
             leadLink={
-              <a
-                href={
-                  result
-                    ? localizedPath(
-                        locale,
-                        `/yhteiskuljetus?${new URLSearchParams({ origin: townFromAddress(result.origin), destination: townFromAddress(result.destination), bikeType }).toString()}`,
-                      )
-                    : localizedPath(locale, '/yhteiskuljetus')
-                }
-                className="group-transport-link"
-              >
-                {t('Ei kiire? Ilmoita ennakkoon')}
-              </a>
+              YHTEISKULJETUS_ENABLED && (
+                <a
+                  href={
+                    result
+                      ? localizedPath(
+                          locale,
+                          `/yhteiskuljetus?${new URLSearchParams({ origin: townFromAddress(result.origin), destination: townFromAddress(result.destination), bikeType }).toString()}`,
+                        )
+                      : localizedPath(locale, '/yhteiskuljetus')
+                  }
+                  className="group-transport-link"
+                >
+                  {t('Ei kiire? Ilmoita ennakkoon')}
+                </a>
+              )
             }
           />
         </div>

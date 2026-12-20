@@ -1,4 +1,5 @@
 import { validateRegistration } from '@/lib/group-transport/validation';
+import { YHTEISKULJETUS_ENABLED } from '@/lib/features';
 import { clientRateKey, sameOrigin, allowSubmission } from '@/lib/group-transport/security';
 import { sendGroupTransportEmail } from '@/lib/email';
 import { randomUUID } from 'node:crypto';
@@ -9,6 +10,7 @@ function response(data: object, status: number, headers?: Record<string, string>
 }
 
 export async function POST(request: Request) {
+  if (!YHTEISKULJETUS_ENABLED) return response({ error: 'Palvelu ei ole käytössä.' }, 404);
   if (!sameOrigin(request)) return response({ error: 'Virheellinen lähetyksen alkuperä.' }, 403);
   let body: Record<string, unknown>;
   try {
