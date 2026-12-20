@@ -1,5 +1,7 @@
 // English translations of the Finnish source copy. Positional placeholders are shared with the source.
 export const english: Readonly<Record<string, string>> = {
+  'Kiitos asiakkaille ja yhteistyökumppaneille kuluneesta vuodesta! Hyvää joulua ja onnellista uutta vuotta!':
+    'Thank you to our customers and partners for the past year! Merry Christmas and a happy New Year!',
   '{0} t {1} min': '{0} h {1} min',
   '{0} t': '{0} h',
   'Reittipalvelu ei ole juuri nyt käytettävissä.': 'The route service is currently unavailable.',

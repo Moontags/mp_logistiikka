@@ -1,6 +1,7 @@
 import { createTranslator, type Locale, localizedPath } from '@/lib/i18n';
 import styles from './Hero.module.css';
 import HeroGallery from './HeroGallery';
+import SeasonGreeting from './SeasonGreeting';
 
 export default function Hero({ locale }: { locale: Locale }) {
   const t = createTranslator(locale);
@@ -52,6 +53,12 @@ export default function Hero({ locale }: { locale: Locale }) {
               </li>
             ))}
           </ul>
+          <SeasonGreeting
+            className={styles.greeting}
+            text={t(
+              'Kiitos asiakkaille ja yhteistyökumppaneille kuluneesta vuodesta! Hyvää joulua ja onnellista uutta vuotta!',
+            )}
+          />
         </div>
         <HeroGallery />
       </div>
