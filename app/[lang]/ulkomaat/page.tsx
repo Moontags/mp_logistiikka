@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: LocaleParams): Promise<Metada
   if (!available((await params).lang)) notFound();
   const title = 'Moottoripyörän kuljetus Suomesta Eurooppaan | MP-Logistiikka';
   const description =
-    'Pakkaamme moottoripyöräsi puukonttiin ja järjestämme rahdin Suomesta Eurooppaan. Lennä perille ja säästä ajopäivät. Pyydä tarjous.';
+    'Pakkaamme moottoripyöräsi konttiin ja järjestämme rahdin Suomesta Eurooppaan. Lennä perille ja säästä ajopäivät. Pyydä tarjous.';
   return {
     title,
     description,
@@ -41,11 +41,11 @@ export default async function UlkomaatPage({ params }: LocaleParams) {
         <header className="group-transport-header">
           <p className="group-transport-eyebrow">Ulkomaat</p>
           <h1 id="ulkomaat-title" className="group-transport-title">
-            Moottoripyörä Suomesta Eurooppaan puukontissa
+            Moottoripyörä Suomesta Eurooppaan
           </h1>
           <p className="group-transport-lead">
-            Lennä perille ja säästä ajopäivät lomaan. Pakkaamme pyöräsi tukevaan puukonttiin ja
-            järjestämme rahdin Suomesta määränpäähän.
+            Lennä perille ja säästä ajopäivät lomaan. Pakkaamme pyöräsi tukevaan konttiin ja
+            järjestämme rahdin Suomesta määränpäähän. Valmistamme kuljetuskontin itse.
           </p>
           <p className="group-transport-lead">
             <strong>{price}</strong>
@@ -60,10 +60,6 @@ export default async function UlkomaatPage({ params }: LocaleParams) {
         <div className="calc-grid group-transport-header">
           <section className="calc-result group-transport-info" aria-labelledby="sopiiko-title">
             <h2 id="sopiiko-title">Sopiiko palvelu sinulle?</h2>
-            <p>
-              Tämä ei ole halvin tapa viedä pyörä Eurooppaan. Jos sinulla on aikaa, lautta ja oma
-              ajo tulevat usein edullisemmaksi.
-            </p>
             <p>Palvelu sopii sinulle, jos:</p>
             <ul>
               <li>arvostat aikaasi</li>
