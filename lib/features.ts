@@ -11,8 +11,9 @@
 export const KUNTORAPORTTI_ENABLED = false;
 
 /**
- * Ulkomaan kuljetukset (/ulkomaat ja sen alasivut). Kun false, sivut ohjataan
- * etusivulle ja linkit piilotetaan navigaatiosta, hinnastosta ja sivukartasta.
+ * Vanhat ulkomaan kuljetusten alasivut (/ulkomaat/hinnoittelu ja artikkelit).
+ * Kun false, sivut ohjataan etusivulle ja linkit piilotetaan hinnastosta ja sivukartasta.
+ * Uuden /ulkomaat-palvelusivun näkyvyys on tiedostossa lib/ulkomaat-config.ts.
  * Piilotettu 12/2026: ei toteutuneita kuljetuksia, tarjousten teko vie aikaa.
  */
 export const ULKOMAAT_ENABLED = false;

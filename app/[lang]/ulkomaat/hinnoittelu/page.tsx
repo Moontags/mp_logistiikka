@@ -9,6 +9,8 @@ import {
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
+import { ULKOMAAT_ENABLED } from '@/lib/features';
 
 import {
   entryLabel,
@@ -35,6 +37,8 @@ export async function generateMetadata({ params }: LocaleParams): Promise<Metada
 
 export default async function HinnoitteluPage({ params }: LocaleParams) {
   const locale = resolveLocale((await params).lang);
+  // Vanha alasivu pysyy piilossa (lib/features.ts): vanhat linkit ohjataan etusivulle.
+  if (!ULKOMAAT_ENABLED) redirect(localizedPath(locale, '/'));
   const t = createTranslator(locale);
   const INCLUDED_SERVICES = [
     {

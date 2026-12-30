@@ -9,7 +9,8 @@ import {
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
+import { ULKOMAAT_ENABLED } from '@/lib/features';
 import { getPost, posts } from '@/content/ulkomaat';
 
 export const dynamicParams = false;
@@ -59,6 +60,8 @@ function formatDate(locale: Locale, value?: string | null) {
 export default async function BlogPostPage(props: PageProps<'/[lang]/ulkomaat/[slug]'>) {
   const { lang, slug } = await props.params;
   const locale = resolveLocale(lang);
+  // Vanha artikkeli pysyy piilossa (lib/features.ts): vanhat linkit ohjataan etusivulle.
+  if (!ULKOMAAT_ENABLED) redirect(localizedPath(locale, '/'));
   const t = createTranslator(locale);
   const post = getPost(slug);
 

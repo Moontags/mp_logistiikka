@@ -1,16 +1,8 @@
-import { redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
-import { ULKOMAAT_ENABLED } from '@/lib/features';
-import { localizedPath, resolveLocale } from '@/lib/i18n';
 
-// Kun palvelu on piilotettu (lib/features.ts), vanhat linkit ohjataan etusivulle.
-export default async function Layout({
-  children,
-  params,
-}: {
-  children: ReactNode;
-  params: Promise<{ lang: string }>;
-}) {
-  if (!ULKOMAAT_ENABLED) redirect(localizedPath(resolveLocale((await params).lang), '/'));
+// Näkyvyys ratkaistaan sivukohtaisesti:
+// - /ulkomaat: lib/ulkomaat-config.ts (tuotannossa 404, kunnes published: true; vain suomeksi)
+// - /ulkomaat/hinnoittelu ja artikkelit: lib/features.ts ULKOMAAT_ENABLED (piilossa: ohjaus etusivulle)
+export default function Layout({ children }: { children: ReactNode }) {
   return children;
 }

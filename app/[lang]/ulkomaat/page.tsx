@@ -1,105 +1,107 @@
-import {
-  formattingLocale,
-  type Locale,
-  createTranslator,
-  resolveLocale,
-  pageAlternates,
-  type LocaleParams,
-  localizedPath,
-} from '@/lib/i18n';
 import type { Metadata } from 'next';
-import Image from 'next/image';
-import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import UlkomaatForm from '@/components/UlkomaatForm';
+import { resolveLocale, type LocaleParams } from '@/lib/i18n';
+import { formatPriceEur, isUlkomaatVisible, ulkomaatConfig } from '@/lib/ulkomaat-config';
 
-import { posts } from '@/content/ulkomaat';
+// Palvelusivu on vain suomeksi: /en/ulkomaat antaa aina 404:n.
+// Tuotannossa sivu antaa 404:n, kunnes lib/ulkomaat-config.ts:ssä on published: true.
+// Paikallisesti ja Vercelin preview-ympäristössä sivu näkyy, ja siinä on noindex.
+function available(lang: string) {
+  return resolveLocale(lang) === 'fi' && isUlkomaatVisible();
+}
 
 export async function generateMetadata({ params }: LocaleParams): Promise<Metadata> {
-  const locale = resolveLocale((await params).lang);
-  const t = createTranslator(locale);
+  if (!available((await params).lang)) notFound();
+  const title = 'Moottoripyörän kuljetus Suomesta Eurooppaan | MP-Logistiikka';
+  const description =
+    'Pakkaamme moottoripyöräsi puukonttiin ja järjestämme rahdin Suomesta Eurooppaan. Lennä perille ja säästä ajopäivät. Pyydä tarjous.';
   return {
-    title: t('Ulkomaat | MP-Logistiikka'),
-    description: t(
-      'Ulkomaat kokoaa yhteen hinnoittelun sekä vinkit ja uutiset moottoripyörien kuljetuksesta, säilytyksestä ja kausihuollosta.',
-    ),
-    alternates: pageAlternates(locale, 'https://www.mp-logistiikka.fi/ulkomaat'),
-    robots: { index: true, follow: true },
+    title,
+    description,
+    alternates: { canonical: '/ulkomaat' },
+    openGraph: { title, description, url: '/ulkomaat', locale: 'fi_FI', type: 'website' },
+    robots: ulkomaatConfig.published
+      ? { index: true, follow: true }
+      : { index: false, follow: false },
   };
 }
 
-function formatDate(locale: Locale, value?: string | null) {
-  if (!value) return '';
-  return new Date(value).toLocaleDateString(formattingLocale(locale), {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  });
-}
-
 export default async function UlkomaatPage({ params }: LocaleParams) {
-  const locale = resolveLocale((await params).lang);
-  const t = createTranslator(locale);
+  if (!available((await params).lang)) notFound();
+  const config = ulkomaatConfig;
+  const price =
+    config.priceFromEur === null
+      ? 'Hinta vahvistetaan'
+      : `Alkaen ${formatPriceEur(config.priceFromEur)} / pyörä, yksi suunta (sis. alv)`;
+
   return (
-    <div className="blog-scroll">
-      <section className="blog-page" aria-labelledby="ulkomaat-title">
-        <p className="blog-eyebrow">{t('Ulkomaat')}</p>
-        <h1 id="ulkomaat-title" className="blog-title">
-          {t('Tietoa kuljetuksista')}
-        </h1>
-        <p className="blog-lead">{t('Täältä löydät kuljetuksen hinnoittelun')}</p>
-
-        <p className="blog-lead">
-          {t(
-            'Jos et itse ehdi ajaa pyörää kohteeseen, voimme myös ajaa sen puolestasi – kysy ajopalvelusta tarjouksen yhteydessä (hintaan lisätään lentolipun hinta noutopaikkaan).',
-          )}
-        </p>
-
-        <Link href={localizedPath(locale, '/ulkomaat/hinnoittelu')} className="info-card">
-          <p className="info-card-eyebrow">{t('Hinnoittelu')}</p>
-          <h2 className="info-card-title">{t('Näin kuljetuksen hinta ulkomaille muodostuu')}</h2>
-          <p className="info-card-text">
-            {t('Lauttamaksu varustamon hinnaston mukaan sekä itse kuljetuspalvelu.')}
+    <section className="group-transport-page" aria-labelledby="ulkomaat-title">
+      <div className="group-transport-inner">
+        <header className="group-transport-header">
+          <p className="group-transport-eyebrow">Ulkomaat</p>
+          <h1 id="ulkomaat-title" className="group-transport-title">
+            Moottoripyörä Suomesta Eurooppaan puukontissa
+          </h1>
+          <p className="group-transport-lead">
+            Lennä perille ja säästä ajopäivät lomaan. Pakkaamme pyöräsi tukevaan puukonttiin ja
+            järjestämme rahdin Suomesta määränpäähän.
           </p>
-          <span className="info-card-cta">{t('Katso hinnoittelu →')}</span>
-        </Link>
+          <p className="group-transport-lead">
+            <strong>{price}</strong>
+          </p>
+          <p className="group-transport-lead">
+            <a href="#tarjous" className="btn-primary">
+              Pyydä tarjous
+            </a>
+          </p>
+        </header>
 
-        <h2 id="articles-title" className="blog-section-title">
-          {t('Ajankohtaista')}
-        </h2>
-
-        {posts.length === 0 ? (
-          <p className="blog-empty">{t('Ei vielä julkaistuja artikkeleita.')}</p>
-        ) : (
-          <ul className="blog-grid" aria-labelledby="articles-title">
-            {posts.map((post) => (
-              <li key={post.slug} className="blog-card">
-                <Link
-                  href={localizedPath(locale, `/ulkomaat/${post.slug}`)}
-                  className="blog-card-link"
-                >
-                  {post.mainImage && (
-                    <Image
-                      src={post.mainImage.card}
-                      alt={t(post.mainImage.alt ?? '')}
-                      width={800}
-                      height={450}
-                      sizes="(max-width: 767px) 100vw, 360px"
-                      className="blog-card-img"
-                    />
-                  )}
-                  <div className="blog-card-body">
-                    <p className="blog-card-meta">
-                      {formatDate(locale, post.publishedAt)}
-                      {post.author?.name ? ` · ${post.author.name}` : ''}
-                    </p>
-                    <h3 className="blog-card-title">{t(post.title)}</h3>
-                    {post.excerpt && <p className="blog-card-excerpt">{t(post.excerpt)}</p>}
-                  </div>
-                </Link>
+        <div className="calc-grid group-transport-header">
+          <section className="calc-result group-transport-info" aria-labelledby="sopiiko-title">
+            <h2 id="sopiiko-title">Sopiiko palvelu sinulle?</h2>
+            <p>
+              Tämä ei ole halvin tapa viedä pyörä Eurooppaan. Jos sinulla on aikaa, lautta ja oma
+              ajo tulevat usein edullisemmaksi.
+            </p>
+            <p>Palvelu sopii sinulle, jos:</p>
+            <ul>
+              <li>arvostat aikaasi</li>
+              <li>et halua ajaa siirtymiä</li>
+              <li>lähetät arvokkaan pyörän</li>
+            </ul>
+          </section>
+          <section className="calc-result group-transport-info" aria-labelledby="toimii-title">
+            <h2 id="toimii-title">Näin se toimii</h2>
+            <ol>
+              <li>Lähetä pyörän malli, määränpää ja toivottu ajankohta.</li>
+              <li>Saat kiinteän hinnan ja arvioidun toimitusajan.</li>
+              <li>
+                Vahvistat tilauksen {config.depositPercent} %:n ennakkomaksulla. Loppusumma
+                maksetaan ennen lähtöä.
               </li>
-            ))}
-          </ul>
-        )}
-      </section>
-    </div>
+              <li>Pakkaamme pyörän, ja se lähtee matkaan.</li>
+            </ol>
+          </section>
+        </div>
+
+        <div id="tarjous" className="group-transport-header">
+          <p className="group-transport-eyebrow">Tarjouspyyntö</p>
+          <h2 className="group-transport-title">Pyydä tarjous</h2>
+        </div>
+        <UlkomaatForm>
+          <aside className="calc-result group-transport-info" aria-labelledby="hyva-tietaa-title">
+            <h2 id="hyva-tietaa-title">Hyvä tietää</h2>
+            <ul>
+              <li>Kuljetamme vain Suomesta ulkomaille, emme ulkomailta Suomeen.</li>
+              <li>Tällä hetkellä kuljetamme näihin maihin: {config.countries.join(', ')}.</li>
+              <li>Tankki tyhjennetään ja akku kytketään irti ennen pakkausta.</li>
+              <li>Yli {config.maxWeightKg} kg:n pyöristä pyydä ensin arvio.</li>
+              <li>Nouto kotoa tai liikkeestä hinnoitellaan erikseen.</li>
+            </ul>
+          </aside>
+        </UlkomaatForm>
+      </div>
+    </section>
   );
 }

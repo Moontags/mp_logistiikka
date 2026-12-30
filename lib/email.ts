@@ -178,3 +178,33 @@ export async function sendGroupTransportEmail(
     transporter.close();
   }
 }
+
+/**
+ * Ulkomaankuljetuksen tarjouspyyntö (/ulkomaat). Erillinen lähetys; nykyinen tilaus- ja
+ * tarjousviesti pysyy ennallaan. Yrityksen viesti lähetetään ensin, ja sen on mentävä perille.
+ * Jos vain asiakkaan kuittaus epäonnistuu, pyyntöä ei hylätä (se on jo yrityksellä).
+ */
+export async function sendUlkomaatEmails(
+  business: import('./ulkomaat/email').MailMessage,
+  customer: import('./ulkomaat/email').MailMessage,
+): Promise<{ customerConfirmed: boolean }> {
+  const transporter = createTransporter({
+    connectionTimeout: 10000,
+    greetingTimeout: 10000,
+    socketTimeout: 20000,
+  });
+  try {
+    const result = await transporter.sendMail(business);
+    if (!result.accepted?.includes('info@mp-logistiikka.fi'))
+      throw Object.assign(new Error('Recipient was not accepted'), { responseCode: 550 });
+    try {
+      await transporter.sendMail(customer);
+      return { customerConfirmed: true };
+    } catch {
+      console.error('[ulkomaat] Customer confirmation failed');
+      return { customerConfirmed: false };
+    }
+  } finally {
+    transporter.close();
+  }
+}

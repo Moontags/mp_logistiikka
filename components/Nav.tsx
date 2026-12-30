@@ -7,9 +7,10 @@ import { useLocale } from '@/lib/locale-context';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { KUNTORAPORTTI_ENABLED, ULKOMAAT_ENABLED, YHTEISKULJETUS_ENABLED } from '@/lib/features';
+import { KUNTORAPORTTI_ENABLED, YHTEISKULJETUS_ENABLED } from '@/lib/features';
+import { ulkomaatConfig } from '@/lib/ulkomaat-config';
 
-const navLinks = [
+const allNavLinks = [
   { label: 'Tilaa kuljetus', href: '/hinnasto' },
   { label: 'Palvelut', href: '/palvelut' },
   { label: 'Yhteiskuljetus', href: '/yhteiskuljetus' },
@@ -18,8 +19,11 @@ const navLinks = [
 ].filter(
   (link) =>
     (YHTEISKULJETUS_ENABLED || link.href !== '/yhteiskuljetus') &&
-    (ULKOMAAT_ENABLED || link.href !== '/ulkomaat'),
+    (ulkomaatConfig.published || link.href !== '/ulkomaat'),
 );
+
+/** Sivut, jotka ovat olemassa vain suomeksi: ei englanninkielistä linkkiä eikä kielivaihtoa sinne. */
+const FINNISH_ONLY_PATHS = new Set(['/ulkomaat']);
 
 export default function Nav() {
   const pathname = usePathname();
@@ -31,7 +35,15 @@ function Navigation({ pathname }: { pathname: string }) {
   const { locale, t } = useLocale();
   const currentPath = pathname.replace(/^\/(en|fi)(?=\/|$)/, '') || '/';
   const targetLocale = locale === 'en' ? 'fi' : 'en';
-  const targetPath = localizedPath(targetLocale, currentPath);
+  const finnishOnly = FINNISH_ONLY_PATHS.has(currentPath);
+  // Vain suomeksi olevalta sivulta kielivalitsin vie englanninkieliselle etusivulle.
+  const targetPath = localizedPath(
+    targetLocale,
+    finnishOnly && targetLocale === 'en' ? '/' : currentPath,
+  );
+  const navLinks = allNavLinks.filter(
+    (link) => locale === 'fi' || !FINNISH_ONLY_PATHS.has(link.href),
+  );
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
