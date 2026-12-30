@@ -32,7 +32,8 @@ function createTransporter(timeouts: { connectionTimeout?: number; greetingTimeo
       user: process.env.SMTP_USER,
       pass: process.env.SMTP_PASS,
     },
-    tls: { rejectUnauthorized: false },
+    // Palvelimen varmenne tarkistetaan (Node.js:n oletus): varmenteen on oltava voimassa ja
+    // vastattava SMTP_HOST-palvelinnimeä.
     ...timeouts,
   });
 }
