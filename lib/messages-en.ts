@@ -589,4 +589,19 @@ export const english: Readonly<Record<string, string>> = {
   'Missing params': 'Enter both the pickup and delivery locations.',
   'Vaihda kieleksi suomi': 'Switch to Finnish',
   'Vaihda kieleksi englanti': 'Switch to English',
+  'Täytä tämä kenttä.': 'Please fill in this field.',
+  'Kirjoita enintään {0} merkkiä.': 'Use at most {0} characters.',
+  'Kentässä on kiellettyjä merkkejä.': 'This field contains characters that are not allowed.',
+  'Tarkista sähköpostiosoite (esim. nimi@esimerkki.fi).':
+    'Check the email address (e.g. name@example.com).',
+  'Tarkista puhelinnumero (vain numeroita, esim. 050 354 7763).':
+    'Check the phone number (digits only, e.g. +358 50 354 7763).',
+  'Valitse kuljetuspäivä tänään tai myöhemmin (enintään kaksi vuotta eteenpäin).':
+    'Choose a transport date from today onwards (at most two years ahead).',
+  'Lomakkeen tila on virheellinen. Lataa sivu uudelleen.':
+    'The form is out of date. Please reload the page.',
+  'Hinta-arvio on virheellinen. Laske hinta uudelleen laskurilla.':
+    'The price estimate is invalid. Please recalculate it with the calculator.',
+  'Hinta-arvio': 'Price estimate',
+  Lomake: 'Form',
 };

@@ -1,5 +1,6 @@
 import nodemailer from 'nodemailer';
 import { KUNTORAPORTTI_ENABLED } from './features';
+import { escapeHtml } from './group-transport/email';
 
 export interface OrderEmailData {
   name: string;
@@ -36,30 +37,44 @@ function createTransporter(timeouts: { connectionTimeout?: number; greetingTimeo
   });
 }
 
-export async function sendOrderEmail(data: OrderEmailData) {
-  const transporter = createTransporter();
+/** Viestien osoitteet. */
+const ORDER_FROM_ADDRESS = 'info@mp-logistiikka.fi';
+const ORDER_TO_ADDRESS = 'info@mp-logistiikka.fi';
 
-  try {
-    await transporter.verify();
-  } catch (error) {
-    console.error('SMTP connection error:', error);
-    throw new Error('Email service configuration error');
-  }
-
-  const { name, email, phone, origin, destination, date, bikeType, notes, estimatedPrice, kuntoraportti, mode } = data;
+/**
+ * Muodostaa tilauksen tai tarjouspyynnön viestit (yritykselle ja asiakkaalle) lähettämättä niitä.
+ * Asiakkaan syöte käsitellään HTML:ssä turvallisesti (escapeHtml); viestien teksti on ennallaan.
+ */
+export function orderEmails(
+  data: OrderEmailData,
+  timestamp = new Date().toLocaleString('fi-FI', { timeZone: 'Europe/Helsinki' }),
+) {
+  const { name, email, origin, destination, date, estimatedPrice, kuntoraportti, mode } = data;
   const isOrder = mode === 'order';
-  const bikeLabel = bikeLabels[bikeType] ?? bikeType;
-  const fromAddress = 'info@mp-logistiikka.fi';
-  const toAddress = "info@mp-logistiikka.fi";
-  const timestamp = new Date().toLocaleString('fi-FI', { timeZone: 'Europe/Helsinki' });
+  const bikeLabel = bikeLabels[data.bikeType] ?? data.bikeType;
+  const fromAddress = ORDER_FROM_ADDRESS;
+  const toAddress = ORDER_TO_ADDRESS;
+  const e = {
+    name: escapeHtml(name),
+    email: escapeHtml(email),
+    phone: escapeHtml(data.phone),
+    origin: escapeHtml(origin),
+    destination: escapeHtml(destination),
+    date: escapeHtml(date),
+    bikeLabel: escapeHtml(bikeLabel),
+    notes: data.notes ? escapeHtml(data.notes) : '',
+    kuntoraportti: kuntoraportti ? escapeHtml(kuntoraportti) : '',
+    estimatedPrice:
+      estimatedPrice === undefined || estimatedPrice === '' ? '' : escapeHtml(String(estimatedPrice)),
+    timestamp: escapeHtml(timestamp),
+  };
 
   // Internal notification to business
-  try {
-    await transporter.sendMail({
+  const business = {
     from: `"MP-Logistiikka ${isOrder ? 'tilaukset' : 'tarjouspyynnöt'}" <${fromAddress}>`,
     to: toAddress,
     // Reply goes to the customer, not back into this same inbox.
-    replyTo: `"${name.replace(/"/g, '')}" <${email}>`,
+    replyTo: { name, address: email },
     subject: `🏍️ ${isOrder ? 'Uusi tilaus' : 'Uusi tarjouspyyntö'}: ${origin} → ${destination} (${date})`,
     html: `
       <div style="font-family:sans-serif;max-width:600px;margin:0 auto">
@@ -67,58 +82,52 @@ export async function sendOrderEmail(data: OrderEmailData) {
         <table style="border-collapse:collapse;width:100%;margin-top:1rem">
           <tr style="background:#f9f9f9">
             <td style="padding:10px 12px;border:1px solid #ddd;font-weight:600;width:40%">Asiakas</td>
-            <td style="padding:10px 12px;border:1px solid #ddd">${name}</td>
+            <td style="padding:10px 12px;border:1px solid #ddd">${e.name}</td>
           </tr>
           <tr>
             <td style="padding:10px 12px;border:1px solid #ddd;font-weight:600">Sähköposti</td>
-            <td style="padding:10px 12px;border:1px solid #ddd"><a href="mailto:${email}">${email}</a></td>
+            <td style="padding:10px 12px;border:1px solid #ddd"><a href="mailto:${e.email}">${e.email}</a></td>
           </tr>
           <tr style="background:#f9f9f9">
             <td style="padding:10px 12px;border:1px solid #ddd;font-weight:600">Puhelin</td>
-            <td style="padding:10px 12px;border:1px solid #ddd"><a href="tel:${phone}">${phone}</a></td>
+            <td style="padding:10px 12px;border:1px solid #ddd"><a href="tel:${e.phone}">${e.phone}</a></td>
           </tr>
           <tr>
             <td style="padding:10px 12px;border:1px solid #ddd;font-weight:600">Reitti</td>
-            <td style="padding:10px 12px;border:1px solid #ddd">${origin} → ${destination}</td>
+            <td style="padding:10px 12px;border:1px solid #ddd">${e.origin} → ${e.destination}</td>
           </tr>
           <tr style="background:#f9f9f9">
             <td style="padding:10px 12px;border:1px solid #ddd;font-weight:600">Kuljetuspäivä</td>
-            <td style="padding:10px 12px;border:1px solid #ddd">${date}</td>
+            <td style="padding:10px 12px;border:1px solid #ddd">${e.date}</td>
           </tr>
           <tr>
             <td style="padding:10px 12px;border:1px solid #ddd;font-weight:600">Pyörätyyppi</td>
-            <td style="padding:10px 12px;border:1px solid #ddd">${bikeLabel}</td>
+            <td style="padding:10px 12px;border:1px solid #ddd">${e.bikeLabel}</td>
           </tr>
           <tr style="background:#f9f9f9">
             <td style="padding:10px 12px;border:1px solid #ddd;font-weight:600">Arvioitu hinta</td>
-            <td style="padding:10px 12px;border:1px solid #ddd;color:#E85D1A;font-size:1.2em"><strong>${estimatedPrice ? `${estimatedPrice} €` : '–'}</strong></td>
+            <td style="padding:10px 12px;border:1px solid #ddd;color:#E85D1A;font-size:1.2em"><strong>${e.estimatedPrice ? `${e.estimatedPrice} €` : '–'}</strong></td>
           </tr>
           ${KUNTORAPORTTI_ENABLED ? `
           <tr>
             <td style="padding:10px 12px;border:1px solid #ddd;font-weight:600">Kuntoraportti</td>
-            <td style="padding:10px 12px;border:1px solid #ddd">${kuntoraportti || '–'}</td>
+            <td style="padding:10px 12px;border:1px solid #ddd">${e.kuntoraportti || '–'}</td>
           </tr>` : ''}
           <tr style="background:#f9f9f9">
             <td style="padding:10px 12px;border:1px solid #ddd;font-weight:600">Lisätiedot</td>
-            <td style="padding:10px 12px;border:1px solid #ddd">${notes || '–'}</td>
+            <td style="padding:10px 12px;border:1px solid #ddd">${e.notes || '–'}</td>
           </tr>
         </table>
         <p style="margin-top:1.5rem;padding:12px;background:#fff8f0;border-left:3px solid #E85D1A;font-size:0.9em">
           Vastaa tähän sähköpostiin suoraan – reply-to on asetettu asiakkaan osoitteeseen.
         </p>
-        <p style="color:#999;font-size:0.8em;margin-top:1rem">${isOrder ? 'Tilaus' : 'Tarjouspyyntö'} saapui mp-logistiikka.fi-sivustolta ${timestamp}<br>MP-Logistiikka · Y-tunnus: 3163260-9</p>
+        <p style="color:#999;font-size:0.8em;margin-top:1rem">${isOrder ? 'Tilaus' : 'Tarjouspyyntö'} saapui mp-logistiikka.fi-sivustolta ${e.timestamp}<br>MP-Logistiikka · Y-tunnus: 3163260-9</p>
       </div>
     `,
-    });
-    console.log('[email] Internal notification sent to', toAddress);
-  } catch (error) {
-    console.error('[email] Internal notification FAILED to', toAddress, error);
-    throw error;
-  }
+  };
 
   // Confirmation email to customer
-  try {
-    await transporter.sendMail({
+  const customer = {
     from: `"MP-Logistiikka" <${fromAddress}>`,
     to: email,
     bcc: toAddress,
@@ -128,18 +137,18 @@ export async function sendOrderEmail(data: OrderEmailData) {
     html: `
       <div style="font-family:sans-serif;max-width:600px;margin:0 auto">
         <h2 style="color:#E85D1A">${isOrder ? 'Kiitos tilauksestasi!' : 'Kiitos tarjouspyynnöstäsi!'}</h2>
-        <p>Hei ${name},</p>
+        <p>Hei ${e.name},</p>
         <p>${
           isOrder
             ? 'Olemme vastaanottaneet kuljetustilauksesi. Otamme sinuun yhteyttä pian vahvistaaksemme kuljetuksen.'
             : 'Olemme vastaanottaneet tarjouspyyntösi. Otamme sinuun yhteyttä pian ja lähetämme tarjouksen kuljetuksesta.'
         }</p>
         <div style="background:#f9f9f9;border-radius:6px;padding:1.25rem;margin:1.5rem 0">
-          <p style="margin:0 0 0.5rem"><strong>Reitti:</strong> ${origin} → ${destination}</p>
-          <p style="margin:0 0 0.5rem"><strong>Toivottu päivä:</strong> ${date}</p>
-          <p style="margin:0 0 0.5rem"><strong>Pyörätyyppi:</strong> ${bikeLabel}</p>
-          ${KUNTORAPORTTI_ENABLED && kuntoraportti ? `<p style="margin:0 0 0.5rem"><strong>Kuntoraportti:</strong> ${kuntoraportti}</p>` : ''}
-          ${estimatedPrice ? `<p style="margin:0;color:#E85D1A;font-size:1.1em"><strong>Arvioitu hinta: ${estimatedPrice} €</strong></p>` : ''}
+          <p style="margin:0 0 0.5rem"><strong>Reitti:</strong> ${e.origin} → ${e.destination}</p>
+          <p style="margin:0 0 0.5rem"><strong>Toivottu päivä:</strong> ${e.date}</p>
+          <p style="margin:0 0 0.5rem"><strong>Pyörätyyppi:</strong> ${e.bikeLabel}</p>
+          ${KUNTORAPORTTI_ENABLED && kuntoraportti ? `<p style="margin:0 0 0.5rem"><strong>Kuntoraportti:</strong> ${e.kuntoraportti}</p>` : ''}
+          ${e.estimatedPrice ? `<p style="margin:0;color:#E85D1A;font-size:1.1em"><strong>Arvioitu hinta: ${e.estimatedPrice} €</strong></p>` : ''}
         </div>
         <p>Jos sinulla on kysyttävää, vastaa tähän sähköpostiin tai ota yhteyttä:</p>
         <p>Voit myös soittaa suoraan: <a href="tel:+358503547763">+358 50 354 7763</a></p>
@@ -148,14 +157,45 @@ export async function sendOrderEmail(data: OrderEmailData) {
         <p style="color:#999;font-size:0.8em">MP-Logistiikka · Riihimäki · mp-logistiikka.fi · Y-tunnus: 3163260-9</p>
       </div>
     `,
-    });
-    console.log('[email] Customer confirmation sent to', email, '(bcc:', toAddress, ')');
+  };
+
+  return { business, customer };
+}
+
+/**
+ * Lähettää tilauksen tai tarjouspyynnön. Yrityksen viestin on mentävä perille: jos se
+ * epäonnistuu, heitetään virhe eikä asiakkaalle lähetetä kuittausta. Jos vain asiakkaan
+ * kuittaus epäonnistuu, pyyntö on jo yrityksellä: virhe kirjataan lokiin ilman
+ * henkilötietoja eikä lähetystä hylätä.
+ */
+export async function sendOrderEmail(data: OrderEmailData): Promise<{ customerConfirmed: boolean }> {
+  const transporter = createTransporter();
+
+  try {
+    await transporter.verify();
   } catch (error) {
-    console.error('[email] Customer confirmation FAILED to', email, error);
+    console.error('SMTP connection error:', error);
+    throw new Error('Email service configuration error');
+  }
+
+  const { business, customer } = orderEmails(data);
+
+  try {
+    await transporter.sendMail(business);
+    console.log('[email] Internal notification sent');
+  } catch (error) {
+    console.error('[email] Internal notification FAILED', (error as { code?: string })?.code ?? '');
     throw error;
   }
 
-  console.log('Order emails sent successfully for:', name, email);
+  try {
+    await transporter.sendMail(customer);
+    console.log('[email] Customer confirmation sent');
+    return { customerConfirmed: true };
+  } catch (error) {
+    console.error('[email] Customer confirmation FAILED', (error as { code?: string })?.code ?? '');
+    return { customerConfirmed: false };
+  }
 }
 
 /** Separate business-only notification; the existing order flow stays unchanged. */

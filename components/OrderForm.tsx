@@ -11,6 +11,7 @@ import { useForm } from 'react-hook-form';
 import { BikeType, PRICING, eurShort } from '@/lib/pricing';
 import { hasCity } from '@/lib/address';
 import { KUNTORAPORTTI_ENABLED } from '@/lib/features';
+import { ORDER_LIMITS, todayInFinland, type OrderErrors } from '@/lib/order/validation';
 
 interface FormData {
   name: string;
@@ -62,6 +63,8 @@ export default function OrderForm({
   const [serverError, setServerError] = useState('');
   const [showPriceList, setShowPriceList] = useState(false);
   const priceDialog = useRef<HTMLDialogElement>(null);
+  // Ansakenttä roskapostia vastaan (piilotettu, ihminen ei täytä sitä).
+  const trapRef = useRef<HTMLInputElement>(null);
   const [kuntoraportti, setKuntoraportti] = useState(false);
 
   useEffect(() => {
@@ -80,13 +83,15 @@ export default function OrderForm({
   const krFree = prefillPrice !== undefined && prefillPrice >= PRICING.KUNTORAPORTTI_FREE_FROM;
   const krStatus: KuntoraporttiStatus = krFree ? 'included' : kuntoraportti ? 'yes' : 'no';
 
-  const today = new Date().toISOString().split('T')[0];
+  // Tämä päivä Suomen ajassa (sama sääntö kuin palvelimella).
+  const today = todayInFinland();
 
   const {
     register,
     handleSubmit,
     reset,
     setValue,
+    setError,
     formState: { errors },
   } = useForm<FormData>({
     defaultValues: {
@@ -114,9 +119,40 @@ export default function OrderForm({
           estimatedPrice: prefillPrice ?? '',
           kuntoraportti: KUNTORAPORTTI_ENABLED ? kuntoraporttiLabels[krStatus] : undefined,
           mode,
+          locale,
+          website: trapRef.current?.value ?? '',
         }),
       });
-      if (!res.ok) throw new Error(t('Lähetys epäonnistui'));
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        const fields: OrderErrors =
+          body && typeof body.fields === 'object' && body.fields ? body.fields : {};
+        // Kentät, joilla on oma virherivi lomakkeessa: virhe näytetään kentän vieressä.
+        const shown = ['name', 'phone', 'email', 'date', 'origin', 'destination'] as const;
+        let focused = false;
+        for (const field of shown) {
+          const message = fields[field];
+          if (!message) continue;
+          setError(field, { type: 'server', message }, { shouldFocus: !focused });
+          focused = true;
+        }
+        // Muut kentät (pyörätyyppi, lisätiedot, hinta-arvio, tila) kootaan yleiseen virheeseen.
+        const fieldLabels: Partial<Record<keyof OrderErrors, string>> = {
+          bikeType: t('Pyörätyyppi'),
+          notes: t('Lisätiedot'),
+          estimatedPrice: t('Hinta-arvio'),
+          mode: t('Lomake'),
+          kuntoraportti: t('Kuntoraportti'),
+        };
+        const other = (Object.keys(fieldLabels) as (keyof OrderErrors)[])
+          .filter((field) => fields[field])
+          .map((field) => `${fieldLabels[field]}: ${fields[field]}`);
+        if (typeof body.error === 'string') {
+          setServerError([body.error, ...other].join(' '));
+          return;
+        }
+        throw new Error(t('Lähetys epäonnistui'));
+      }
       setSubmitted(true);
       reset();
     } catch {
@@ -245,7 +281,7 @@ export default function OrderForm({
           </h2>
         </div>
 
-        <form onSubmit={handleSubmit(onSubmit)} noValidate>
+        <form onSubmit={(event) => void handleSubmit(onSubmit)(event)} noValidate>
           <div
             className={styles.quoteGrid}
             style={{
@@ -275,6 +311,7 @@ export default function OrderForm({
                     autoComplete="name"
                     aria-invalid={!!errors.name}
                     aria-describedby={errors.name ? 'order-name-error' : undefined}
+                    maxLength={ORDER_LIMITS.name}
                     {...register('name', { required: t('Nimi on pakollinen') })}
                     placeholder={t('Etunimi Sukunimi')}
                     style={inputStyle(!!errors.name)}
@@ -295,6 +332,7 @@ export default function OrderForm({
                     autoComplete="tel"
                     aria-invalid={!!errors.phone}
                     aria-describedby={errors.phone ? 'order-phone-error' : undefined}
+                    maxLength={ORDER_LIMITS.phone}
                     {...register('phone', { required: t('Puhelinnumero on pakollinen') })}
                     placeholder="050 354 7763"
                     style={inputStyle(!!errors.phone)}
@@ -319,6 +357,7 @@ export default function OrderForm({
                     autoComplete="email"
                     aria-invalid={!!errors.email}
                     aria-describedby={errors.email ? 'order-email-error' : undefined}
+                    maxLength={ORDER_LIMITS.email}
                     {...register('email', {
                       required: t('Sähköposti on pakollinen'),
                       pattern: {
@@ -368,6 +407,7 @@ export default function OrderForm({
                     autoComplete="section-pickup street-address"
                     aria-invalid={!!errors.origin}
                     aria-describedby={errors.origin ? 'order-origin-error' : undefined}
+                    maxLength={ORDER_LIMITS.origin}
                     {...register('origin', {
                       required: t('Lähtöosoite on pakollinen'),
                       validate: (v) =>
@@ -392,6 +432,7 @@ export default function OrderForm({
                     autoComplete="section-delivery street-address"
                     aria-invalid={!!errors.destination}
                     aria-describedby={errors.destination ? 'order-destination-error' : undefined}
+                    maxLength={ORDER_LIMITS.destination}
                     {...register('destination', {
                       required: t('Määränpää on pakollinen'),
                       validate: (v) =>
@@ -708,6 +749,7 @@ export default function OrderForm({
                   </label>
                   <textarea
                     id="order-notes"
+                    maxLength={ORDER_LIMITS.notes}
                     {...register('notes')}
                     placeholder={t('Pyörän merkki/malli, erityisohjeet ja kellonaikatoiveet')}
                     rows={3}
@@ -860,6 +902,17 @@ export default function OrderForm({
             >
               {t('Ma–La klo 8–18')}
             </p>
+          </div>
+          <div className="group-transport-trap" aria-hidden="true">
+            <label htmlFor="order-website">{t('Verkkosivu')}</label>
+            <input
+              ref={trapRef}
+              id="order-website"
+              name="website"
+              type="text"
+              tabIndex={-1}
+              autoComplete="off"
+            />
           </div>
         </form>
       </div>
