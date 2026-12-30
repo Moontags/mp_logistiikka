@@ -8,7 +8,6 @@ export const ULKOMAAT_LIMITS = {
   bike: 120,
   year: 4,
   weight: 4,
-  wideGear: 200,
   country: 60,
   city: 100,
   timing: 100,
@@ -27,42 +26,46 @@ export const RECIPIENT_TYPES = {
   private: 'Yksityishenkilö',
 } as const;
 
+/** Yhden pyörän kentät sellaisina kuin selain ne lähettää. */
+export type BikeInput = { bike: string; year: string; weight: string };
+
 /** Lomakkeen kentät sellaisina kuin selain ne lähettää. */
 export type UlkomaatInput = {
   name: string;
   email: string;
   phone: string;
-  bike: string;
-  year: string;
-  weight: string;
-  wideGear: string;
+  bikeCount: string;
+  /** Pyörät järjestyksessä. Vain bikeCount ensimmäistä käsitellään. */
+  bikes: BikeInput[];
   country: string;
   city: string;
   timing: string;
   timingType: string;
   recipient: string;
-  bikeCount: string;
   notes: string;
   budgetOk: boolean;
 };
-export type UlkomaatField = keyof UlkomaatInput;
-export type UlkomaatErrors = Partial<Record<UlkomaatField, string>>;
+
+/**
+ * Virheet kentän nimen mukaan. Pyöräkohtaiset kentät ovat muotoa `bikes.0.bike`,
+ * `bikes.1.weight` jne. (sama kuin lomakkeen kentän name-attribuutti).
+ */
+export type UlkomaatErrors = Record<string, string>;
+
+/** Tarkistettu pyörä. */
+export type Bike = { bike: string; year: number | null; weightKg: number | null };
 
 /** Tarkistettu tarjouspyyntö. */
 export type UlkomaatRequest = {
   name: string;
   email: string;
   phone: string;
-  bike: string;
-  year: number | null;
-  weightKg: number | null;
-  wideGear: string;
+  bikes: Bike[];
   country: string;
   city: string;
   timing: string;
   timingType: keyof typeof TIMING_TYPES;
   recipient: keyof typeof RECIPIENT_TYPES;
-  bikeCount: number;
   notes: string;
   budgetOk: true;
 };
@@ -78,6 +81,13 @@ export function isOverWeight(weight: unknown, config: UlkomaatConfig = ulkomaatC
   return Number.isFinite(kg) && kg > config.maxWeightKg;
 }
 
+/** Pyörien määrä 1–4 merkkijonosta, muuten null. */
+export function parseBikeCount(value: unknown): number | null {
+  const text = typeof value === 'string' ? value.trim() : '';
+  const count = /^\d$/.test(text) ? Number(text) : NaN;
+  return count >= 1 && count <= MAX_BIKES ? count : null;
+}
+
 export function validateUlkomaat(
   input: unknown,
   now = new Date(),
@@ -89,66 +99,88 @@ export function validateUlkomaat(
       : {};
   const errors: UlkomaatErrors = {};
 
-  const read = (key: UlkomaatField, max: number, required: boolean, multiline = false) => {
-    const value = raw[key];
+  const read = (
+    source: Record<string, unknown>,
+    key: string,
+    errorKey: string,
+    max: number,
+    required: boolean,
+    multiline = false,
+  ) => {
+    const value = source[key];
     if (value === undefined && !required) return '';
     if (typeof value !== 'string') {
-      errors[key] = value === undefined ? 'Täytä tämä kenttä.' : 'Tarkista kentän arvo.';
+      errors[errorKey] = value === undefined ? 'Täytä tämä kenttä.' : 'Tarkista kentän arvo.';
       return '';
     }
     const cleaned = value.trim().normalize('NFC');
-    if (value.length > max) errors[key] = `Kirjoita enintään ${max} merkkiä.`;
+    if (value.length > max) errors[errorKey] = `Kirjoita enintään ${max} merkkiä.`;
     else if ((multiline ? multiLineControls : singleLineControls).test(value))
-      errors[key] = 'Kentässä on kiellettyjä merkkejä.';
-    else if (required && !cleaned) errors[key] = 'Täytä tämä kenttä.';
+      errors[errorKey] = 'Kentässä on kiellettyjä merkkejä.';
+    else if (required && !cleaned) errors[errorKey] = 'Täytä tämä kenttä.';
     return cleaned;
   };
+  const field = (key: string, max: number, required: boolean, multiline = false) =>
+    read(raw, key, key, max, required, multiline);
 
-  const name = read('name', ULKOMAAT_LIMITS.name, true);
+  const name = field('name', ULKOMAAT_LIMITS.name, true);
   if (!errors.name && name.length < 2) errors.name = 'Kirjoita nimesi.';
 
-  const email = read('email', ULKOMAAT_LIMITS.email, true).toLowerCase();
+  const email = field('email', ULKOMAAT_LIMITS.email, true).toLowerCase();
   if (!errors.email && !emailPattern.test(email)) errors.email = 'Tarkista sähköpostiosoite.';
 
-  const phone = read('phone', ULKOMAAT_LIMITS.phone, true);
+  const phone = field('phone', ULKOMAAT_LIMITS.phone, true);
   const phoneDigits = phone.replace(/\D/g, '').length;
   if (!errors.phone && (!/^\+?[\d ()-]+$/.test(phone) || phoneDigits < 6 || phoneDigits > 15))
     errors.phone = 'Tarkista puhelinnumero.';
 
-  const bike = read('bike', ULKOMAAT_LIMITS.bike, true);
-  if (!errors.bike && bike.length < 2) errors.bike = 'Kirjoita pyörän merkki ja malli.';
+  // Pyörät: määrä 1–4 ja jokaiselle omat tiedot. Ylimääräiset rivit (määrää pienennetty) ohitetaan.
+  const bikeCount = parseBikeCount(raw.bikeCount);
+  if (bikeCount === null) errors.bikeCount = `Valitse pyörien määrä (1–${MAX_BIKES}).`;
+  const rawBikes = Array.isArray(raw.bikes) ? raw.bikes : [];
+  const bikes: Bike[] = [];
+  const latestYear = now.getFullYear() + 1;
+  for (let index = 0; index < (bikeCount ?? 0); index++) {
+    const entry = rawBikes[index];
+    const source =
+      entry && typeof entry === 'object' && !Array.isArray(entry)
+        ? (entry as Record<string, unknown>)
+        : {};
+    const key = (name: string) => `bikes.${index}.${name}`;
 
-  const yearText = read('year', ULKOMAAT_LIMITS.year, false);
-  let year: number | null = null;
-  if (!errors.year && yearText) {
-    const latest = now.getFullYear() + 1;
-    year = /^\d{4}$/.test(yearText) ? Number(yearText) : NaN;
-    if (!Number.isInteger(year) || year < 1900 || year > latest) {
-      errors.year = `Kirjoita vuosimalli neljällä numerolla (1900–${latest}).`;
-      year = null;
+    const bike = read(source, 'bike', key('bike'), ULKOMAAT_LIMITS.bike, true);
+    if (!errors[key('bike')] && bike.length < 2)
+      errors[key('bike')] = 'Kirjoita pyörän merkki ja malli.';
+
+    const yearText = read(source, 'year', key('year'), ULKOMAAT_LIMITS.year, false);
+    let year: number | null = null;
+    if (!errors[key('year')] && yearText) {
+      const value = /^\d{4}$/.test(yearText) ? Number(yearText) : NaN;
+      if (!Number.isInteger(value) || value < 1900 || value > latestYear)
+        errors[key('year')] = `Kirjoita vuosimalli neljällä numerolla (1900–${latestYear}).`;
+      else year = value;
     }
+
+    const weightText = read(source, 'weight', key('weight'), ULKOMAAT_LIMITS.weight, false);
+    let weightKg: number | null = null;
+    if (!errors[key('weight')] && weightText) {
+      const value = /^\d{1,4}$/.test(weightText) ? Number(weightText) : NaN;
+      if (!Number.isInteger(value) || value < 30 || value > 2000)
+        errors[key('weight')] = 'Kirjoita paino kokonaislukuna kilogrammoina (30–2000).';
+      else weightKg = value;
+    }
+
+    bikes.push({ bike, year, weightKg });
   }
 
-  const weightText = read('weight', ULKOMAAT_LIMITS.weight, false);
-  let weightKg: number | null = null;
-  if (!errors.weight && weightText) {
-    weightKg = /^\d{1,4}$/.test(weightText) ? Number(weightText) : NaN;
-    if (!Number.isInteger(weightKg) || weightKg < 30 || weightKg > 2000) {
-      errors.weight = 'Kirjoita paino kokonaislukuna kilogrammoina (30–2000).';
-      weightKg = null;
-    }
-  }
-
-  const wideGear = read('wideGear', ULKOMAAT_LIMITS.wideGear, false);
-
-  const country = read('country', ULKOMAAT_LIMITS.country, true);
+  const country = field('country', ULKOMAAT_LIMITS.country, true);
   if (!errors.country && !config.countries.includes(country)) errors.country = 'Valitse määrämaa.';
 
-  const city = read('city', ULKOMAAT_LIMITS.city, true);
+  const city = field('city', ULKOMAAT_LIMITS.city, true);
   if (!errors.city && (city.length < 2 || !cityPattern.test(city)))
     errors.city = 'Kirjoita kaupunki tai postinumero.';
 
-  const timing = read('timing', ULKOMAAT_LIMITS.timing, true);
+  const timing = field('timing', ULKOMAAT_LIMITS.timing, true);
   if (!errors.timing && timing.length < 2) errors.timing = 'Kerro toivottu ajankohta.';
 
   const timingType = raw.timingType;
@@ -159,12 +191,7 @@ export function validateUlkomaat(
   if (typeof recipient !== 'string' || !Object.hasOwn(RECIPIENT_TYPES, recipient))
     errors.recipient = 'Valitse vastaanottaja.';
 
-  const bikeCountText = typeof raw.bikeCount === 'string' ? raw.bikeCount.trim() : '';
-  const bikeCount = /^\d$/.test(bikeCountText) ? Number(bikeCountText) : NaN;
-  if (!(bikeCount >= 1 && bikeCount <= MAX_BIKES))
-    errors.bikeCount = `Valitse pyörien määrä (1–${MAX_BIKES}).`;
-
-  const notes = read('notes', ULKOMAAT_LIMITS.notes, false, true);
+  const notes = field('notes', ULKOMAAT_LIMITS.notes, false, true);
 
   if (raw.budgetOk !== true) errors.budgetOk = 'Vahvista, että hinta sopii budjettiisi.';
 
@@ -174,16 +201,12 @@ export function validateUlkomaat(
       name,
       email,
       phone,
-      bike,
-      year,
-      weightKg,
-      wideGear,
+      bikes,
       country,
       city,
       timing,
       timingType: timingType as UlkomaatRequest['timingType'],
       recipient: recipient as UlkomaatRequest['recipient'],
-      bikeCount,
       notes,
       budgetOk: true,
     },

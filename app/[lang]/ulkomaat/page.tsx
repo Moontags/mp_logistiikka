@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import UlkomaatForm from '@/components/UlkomaatForm';
 import { resolveLocale, type LocaleParams } from '@/lib/i18n';
-import { formatPriceEur, isUlkomaatVisible, ulkomaatConfig } from '@/lib/ulkomaat-config';
+import { isUlkomaatVisible, ulkomaatConfig } from '@/lib/ulkomaat-config';
 
 // Palvelusivu on vain suomeksi: /en/ulkomaat antaa aina 404:n.
 // Tuotannossa sivu antaa 404:n, kunnes lib/ulkomaat-config.ts:ssä on published: true.
@@ -30,10 +30,6 @@ export async function generateMetadata({ params }: LocaleParams): Promise<Metada
 export default async function UlkomaatPage({ params }: LocaleParams) {
   if (!available((await params).lang)) notFound();
   const config = ulkomaatConfig;
-  const price =
-    config.priceFromEur === null
-      ? 'Hinta vahvistetaan'
-      : `Alkaen ${formatPriceEur(config.priceFromEur)} / pyörä, yksi suunta (sis. alv)`;
 
   return (
     <section className="group-transport-page" aria-labelledby="ulkomaat-title">
@@ -47,36 +43,32 @@ export default async function UlkomaatPage({ params }: LocaleParams) {
             Lennä perille ja säästä ajopäivät lomaan. Pakkaamme pyöräsi tukevaan konttiin ja
             järjestämme rahdin Suomesta määränpäähän. Valmistamme kuljetuskontin itse.
           </p>
-          <p className="group-transport-lead">
-            <strong>{price}</strong>
-          </p>
-          <p className="group-transport-lead">
-            <a href="#tarjous" className="btn-primary">
-              Pyydä tarjous
-            </a>
-          </p>
         </header>
 
-        <div className="calc-grid group-transport-header">
-          <section className="calc-result group-transport-info" aria-labelledby="sopiiko-title">
-            <h2 id="sopiiko-title">Sopiiko palvelu sinulle?</h2>
-            <p>Palvelu sopii sinulle, jos:</p>
+        <div className="calc-grid group-transport-header ulkomaat-intro">
+          {/* Ilman reunusta (ei calc-result-luokkaa); välit: .ulkomaat-intro globals.css:ssä. */}
+          <section className="group-transport-info" aria-labelledby="sopiiko-title">
+            <h2 id="sopiiko-title" style={{ marginBottom: '1rem' }}>
+              Palvelu sopii sinulle, jos
+            </h2>
             <ul>
-              <li>arvostat aikaasi</li>
-              <li>et halua ajaa siirtymiä</li>
-              <li>lähetät arvokkaan pyörän</li>
+              <li>haluat käyttää lomapäivät ajamiseen kohteessa etkä siirtymiin.</li>
+              <li>haluat lentää perille ja aloittaa reissun levänneenä.</li>
+              <li>haluat säästää pyörää ja renkaita tuhansilta siirtymäkilometreiltä.</li>
+              <li>lähetät arvokkaan pyörän ja haluat sen matkaavan suojassa.</li>
+              <li>haluat, että pakkaus ja rahti hoituvat puolestasi.</li>
             </ul>
           </section>
-          <section className="calc-result group-transport-info" aria-labelledby="toimii-title">
-            <h2 id="toimii-title">Näin se toimii</h2>
+          <section className="group-transport-info" aria-labelledby="toimii-title">
+            <h2 id="toimii-title" style={{ marginBottom: '1rem' }}>
+              Näin se toimii
+            </h2>
             <ol>
               <li>Lähetä pyörän malli, määränpää ja toivottu ajankohta.</li>
               <li>Saat kiinteän hinnan ja arvioidun toimitusajan.</li>
-              <li>
-                Vahvistat tilauksen {config.depositPercent} %:n ennakkomaksulla. Loppusumma
-                maksetaan ennen lähtöä.
-              </li>
-              <li>Pakkaamme pyörän, ja se lähtee matkaan.</li>
+              <li>Vahvistat tilauksen {config.depositPercent} %:n ennakkomaksulla.</li>
+              <li>Loppusumma maksetaan ennen lähtöä.</li>
+              <li>Pakkaamme pyörän ja lähetämme sen sovitusti.</li>
             </ol>
           </section>
         </div>
@@ -87,13 +79,16 @@ export default async function UlkomaatPage({ params }: LocaleParams) {
         </div>
         <UlkomaatForm>
           <aside className="calc-result group-transport-info" aria-labelledby="hyva-tietaa-title">
-            <h2 id="hyva-tietaa-title">Hyvä tietää</h2>
+            <h2 id="hyva-tietaa-title" style={{ marginBottom: '1rem' }}>
+              Hyvä tietää
+            </h2>
             <ul>
               <li>Kuljetamme vain Suomesta ulkomaille, emme ulkomailta Suomeen.</li>
               <li>Tällä hetkellä kuljetamme näihin maihin: {config.countries.join(', ')}.</li>
               <li>Tankki tyhjennetään ja akku kytketään irti ennen pakkausta.</li>
-              <li>Yli {config.maxWeightKg} kg:n pyöristä pyydä ensin arvio.</li>
-              <li>Nouto kotoa tai liikkeestä hinnoitellaan erikseen.</li>
+              <li>
+                Yli {config.maxWeightKg} kg:n pyörien kuljetukset arvioimme tapauskohtaisesti.
+              </li>
             </ul>
           </aside>
         </UlkomaatForm>

@@ -25,7 +25,7 @@ export type UlkomaatConfig = {
 export const ulkomaatConfig: UlkomaatConfig = {
   published: false, // true vasta, kun Jari antaa luvan
   priceFromEur: null, // sis. alv, yksi suunta
-  countries: ['Saksa'],
+  countries: ['Saksa', 'Espanja', 'Italia', 'Itävalta'],
   maxWeightKg: 300,
   depositPercent: 40,
   privacyPolicyPath: null,

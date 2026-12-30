@@ -29,10 +29,7 @@ const valid: UlkomaatInput = {
   name: 'Testiasiakas',
   email: 'test@example.invalid',
   phone: '+358 40 1234567',
-  bike: 'BMW R 1250 GS',
-  year: '2021',
-  weight: '249',
-  wideGear: 'Sivulaukut',
+  bikes: [{ bike: 'BMW R 1250 GS', year: '2021', weight: '249' }],
   country: 'Saksa',
   city: 'München',
   timing: 'Toukokuun alku 2027',
@@ -72,17 +69,22 @@ test('validointi hyväksyy kelvollisen pyynnön ja hylkää puuttuvat ja virheel
   const ok = validateUlkomaat({ ...valid, email: ' TEST@example.invalid ' }, now, config);
   assert(ok.data);
   assert.equal(ok.data.email, 'test@example.invalid');
-  assert.equal(ok.data.weightKg, 249);
-  assert.equal(ok.data.year, 2021);
-  assert.equal(ok.data.bikeCount, 1);
+  assert.deepEqual(ok.data.bikes, [{ bike: 'BMW R 1250 GS', year: 2021, weightKg: 249 }]);
 
   const optionalEmpty = validateUlkomaat(
-    { ...valid, year: '', weight: '', wideGear: '' },
+    { ...valid, bikes: [{ bike: 'BMW R 1250 GS', year: '', weight: '' }] },
     now,
     config,
   );
   assert(optionalEmpty.data);
-  assert.equal(optionalEmpty.data.weightKg, null);
+  assert.deepEqual(optionalEmpty.data.bikes[0], {
+    bike: 'BMW R 1250 GS',
+    year: null,
+    weightKg: null,
+  });
+
+  for (const country of ['Saksa', 'Espanja', 'Italia', 'Itävalta'])
+    assert(validateUlkomaat({ ...valid, country }, now, config).data, country);
 
   const missing = validateUlkomaat({ website: '' }, now, config);
   assert(missing.errors);
@@ -90,7 +92,6 @@ test('validointi hyväksyy kelvollisen pyynnön ja hylkää puuttuvat ja virheel
     'name',
     'email',
     'phone',
-    'bike',
     'country',
     'city',
     'timing',
@@ -107,14 +108,16 @@ test('validointi hyväksyy kelvollisen pyynnön ja hylkää puuttuvat ja virheel
     { country: 'Ranska' },
     { bikeCount: '5' },
     { bikeCount: '0' },
-    { year: '1899' },
-    { year: '2029' },
-    { weight: '12.5' },
+    { bikes: [{ ...valid.bikes[0], year: '1899' }] },
+    { bikes: [{ ...valid.bikes[0], year: '2029' }] },
+    { bikes: [{ ...valid.bikes[0], weight: '12.5' }] },
+    { bikes: 'BMW' },
+    { bikeCount: '2' },
     { timingType: 'joskus' },
     { recipient: 'muu' },
     { budgetOk: false },
     { budgetOk: 'true' },
-    { bike: 'x'.repeat(121) },
+    { bikes: [{ ...valid.bikes[0], bike: 'x'.repeat(121) }] },
     { notes: 'x'.repeat(2001) },
     { city: 'München\nBcc: x' },
   ])
@@ -125,14 +128,58 @@ test('yli painorajan menevä pyörä ei estä lähetystä', () => {
   assert.equal(isOverWeight('301', config), true);
   assert.equal(isOverWeight('300', config), false);
   assert.equal(isOverWeight('', config), false);
-  const heavy = validateUlkomaat({ ...valid, weight: '380' }, now, config);
+  const heavy = validateUlkomaat(
+    { ...valid, bikes: [{ ...valid.bikes[0], weight: '380' }] },
+    now,
+    config,
+  );
   assert(heavy.data);
   assert(ulkomaatBusinessEmail(heavy.data, 'id', config).text.includes('yli 300 kg'));
 });
 
+test('useampi pyörä: omat tiedot jokaiselle, virheet pyöräkohtaisesti', () => {
+  const three = {
+    ...valid,
+    bikeCount: '3',
+    bikes: [
+      { bike: 'BMW R 1250 GS', year: '2021', weight: '249' },
+      { bike: 'KTM 890 Adventure', year: '', weight: '210' },
+      { bike: 'Harley-Davidson Road Glide', year: '2019', weight: '380' },
+      // Ylimääräinen rivi (määrää pienennetty lomakkeella) ohitetaan.
+      { bike: 'Vanha rivi', year: 'x', weight: 'y' },
+    ],
+  };
+  const result = validateUlkomaat(three, now, config);
+  assert(result.data, JSON.stringify(result.errors));
+  assert.equal(result.data.bikes.length, 3);
+  assert.equal(result.data.bikes[1].year, null);
+
+  const business = ulkomaatBusinessEmail(result.data, 'id', config);
+  assert.equal(business.subject, 'Ulkomaankuljetus: BMW R 1250 GS + 2 muuta → München, Saksa');
+  assert(business.text.includes('Pyörien määrä: 3'));
+  assert(business.text.includes('Pyörä 1: BMW R 1250 GS, vuosimalli 2021, 249 kg'));
+  assert(business.text.includes('Pyörä 2: KTM 890 Adventure, 210 kg'));
+  assert(
+    business.text.includes(
+      'Pyörä 3: Harley-Davidson Road Glide, vuosimalli 2019, 380 kg (yli 300 kg',
+    ),
+  );
+  const customer = ulkomaatCustomerEmail(result.data, 'id');
+  assert(customer.text.includes('Pyörä 3: Harley-Davidson Road Glide'));
+  assert(!customer.text.includes('yli 300 kg'));
+
+  const missingSecond = validateUlkomaat(
+    { ...three, bikes: [three.bikes[0], { bike: '', year: '20', weight: '' }, three.bikes[2]] },
+    now,
+    config,
+  );
+  assert(missingSecond.errors);
+  assert.deepEqual(Object.keys(missingSecond.errors).sort(), ['bikes.1.bike', 'bikes.1.year']);
+});
+
 test('sähköposti: aihe, replyTo asiakkaalle, syöte käsitellään turvallisesti', () => {
   const result = validateUlkomaat(
-    { ...valid, notes: '<script>bad()</script>', wideGear: '<img src=x onerror=alert(1)>' },
+    { ...valid, notes: '<script>bad()</script> <img src=x onerror=alert(1)>' },
     now,
     config,
   );
@@ -144,12 +191,7 @@ test('sähköposti: aihe, replyTo asiakkaalle, syöte käsitellään turvallises
   assert(!business.html.includes('<script>'));
   assert(!business.html.includes('<img'));
   assert(business.html.includes('&lt;script&gt;'));
-  for (const label of [
-    'Pyörän merkki ja malli',
-    'Vastaanottaja',
-    'Ajankohta tarkoittaa',
-    'Pyörien määrä',
-  ])
+  for (const label of ['Pyörä', 'Vastaanottaja', 'Ajankohta tarkoittaa', 'Pyörien määrä'])
     assert(business.text.includes(label), label);
 
   const customer = ulkomaatCustomerEmail(result.data, 'test-id');

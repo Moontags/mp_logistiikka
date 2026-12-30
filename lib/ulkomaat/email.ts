@@ -1,6 +1,12 @@
 import { escapeHtml } from '../group-transport/email';
 import { formatPriceEur, ulkomaatConfig, type UlkomaatConfig } from '../ulkomaat-config';
-import { RECIPIENT_TYPES, TIMING_TYPES, isOverWeight, type UlkomaatRequest } from './validation';
+import {
+  RECIPIENT_TYPES,
+  TIMING_TYPES,
+  isOverWeight,
+  type Bike,
+  type UlkomaatRequest,
+} from './validation';
 
 const BUSINESS_ADDRESS = 'info@mp-logistiikka.fi';
 
@@ -20,25 +26,42 @@ function priceText(config: UlkomaatConfig) {
     : `Alkaen ${formatPriceEur(config.priceFromEur)} / pyörä, yksi suunta (sis. alv)`;
 }
 
+/** Yksi pyörä yhdelle riville: "BMW R 1250 GS, vuosimalli 2021, 249 kg". */
+export function bikeLine(bike: Bike, config: UlkomaatConfig = ulkomaatConfig) {
+  const parts = [bike.bike];
+  if (bike.year !== null) parts.push(`vuosimalli ${bike.year}`);
+  if (bike.weightKg !== null)
+    parts.push(
+      `${bike.weightKg} kg${isOverWeight(bike.weightKg, config) ? ` (yli ${config.maxWeightKg} kg: tarkista ensin, voidaanko kuljettaa)` : ''}`,
+    );
+  return parts.join(', ');
+}
+
+function bikeRows(data: UlkomaatRequest, config: UlkomaatConfig): [string, string][] {
+  return data.bikes.map((bike, index) => [
+    data.bikes.length > 1 ? `Pyörä ${index + 1}` : 'Pyörä',
+    bikeLine(bike, config),
+  ]);
+}
+
+/** Aiheeseen ensimmäinen pyörä ja muiden määrä: "BMW R 1250 GS + 2 muuta". */
+function bikeSummary(data: UlkomaatRequest) {
+  const others = data.bikes.length - 1;
+  return others > 0 ? `${data.bikes[0].bike} + ${others} muuta` : data.bikes[0].bike;
+}
+
 function rows(data: UlkomaatRequest, config: UlkomaatConfig): [string, string][] {
-  const weight =
-    data.weightKg === null
-      ? '–'
-      : `${data.weightKg} kg${isOverWeight(data.weightKg, config) ? ` (yli ${config.maxWeightKg} kg: tarkista ensin, voidaanko kuljettaa)` : ''}`;
   return [
     ['Nimi', data.name],
     ['Sähköposti', data.email],
     ['Puhelin', data.phone],
-    ['Pyörän merkki ja malli', data.bike],
-    ['Vuosimalli', data.year === null ? '–' : String(data.year)],
-    ['Paino', weight],
-    ['Sivulaukut, tuulisuoja tai muu leveä varuste', data.wideGear || '–'],
+    ['Pyörien määrä', String(data.bikes.length)],
+    ...bikeRows(data, config),
     ['Määrämaa', data.country],
     ['Kaupunki tai postinumero', data.city],
     ['Toivottu ajankohta', data.timing],
     ['Ajankohta tarkoittaa', TIMING_TYPES[data.timingType]],
     ['Vastaanottaja', RECIPIENT_TYPES[data.recipient]],
-    ['Pyörien määrä', String(data.bikeCount)],
     ['Lisätiedot', data.notes || '–'],
     ['Hinta sopii budjettiin', `Kyllä (${priceText(config)})`],
   ];
@@ -69,7 +92,7 @@ export function ulkomaatBusinessEmail(
     to: BUSINESS_ADDRESS,
     replyTo: { name: data.name, address: data.email },
     messageId: `<ulkomaat-${id}@mp-logistiikka.fi>`,
-    subject: `Ulkomaankuljetus: ${data.bike} → ${data.city}, ${data.country}`,
+    subject: `Ulkomaankuljetus: ${bikeSummary(data)} → ${data.city}, ${data.country}`,
     text: `${intro}\n\n${plain(list)}\n\nPyynnön tunnus: ${id}\nVastaa tähän viestiin asiakkaalle.`,
     html: `<div style="font-family:sans-serif;max-width:600px"><h2 style="color:#E85D1A">Ulkomaankuljetuksen tarjouspyyntö</h2><p>${escapeHtml(intro)}</p>${table(list)}<p style="margin-top:1rem">Pyynnön tunnus: ${escapeHtml(id)}</p><p>Vastaa tähän viestiin asiakkaalle.</p></div>`,
   };
@@ -78,10 +101,12 @@ export function ulkomaatBusinessEmail(
 /** Kuittaus asiakkaalle: lyhyt yhteenveto ja tieto, ettei pyyntö ole vielä tilaus. */
 export function ulkomaatCustomerEmail(data: UlkomaatRequest, id: string): MailMessage {
   const summary: [string, string][] = [
-    ['Pyörä', data.bike],
+    ...data.bikes.map((bike, index): [string, string] => [
+      data.bikes.length > 1 ? `Pyörä ${index + 1}` : 'Pyörä',
+      bike.bike,
+    ]),
     ['Määränpää', `${data.city}, ${data.country}`],
     ['Toivottu ajankohta', `${data.timing} (${TIMING_TYPES[data.timingType].toLowerCase()})`],
-    ['Pyörien määrä', String(data.bikeCount)],
   ];
   const lines = [
     `Hei ${data.name},`,

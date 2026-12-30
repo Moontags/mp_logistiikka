@@ -1616,3 +1616,21 @@ body {
   .info-card:hover,
   .blog-card:hover { transform: none; }
 }
+
+/* /ulkomaat: "Palvelu sopii sinulle, jos" ja "Näin se toimii" -listat alkavat samalta
+   tasolta kuin otsikot (listamerkit eivät näy, joten niille ei varata sisennystä). */
+.ulkomaat-intro :is(ul, ol) {
+  padding-left: 0;
+}
+.ulkomaat-intro li {
+  padding-left: 0;
+}
+.ulkomaat-intro > .group-transport-info {
+  padding: 0;
+}
+/* Isolla näytöllä "Näin se toimii" hieman oikealle. */
+@media (min-width: 769px) {
+  .ulkomaat-intro > .group-transport-info:last-child {
+    padding-left: 2rem;
+  }
+}

@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { formatPriceEur, ulkomaatConfig } from '@/lib/ulkomaat-config';
 import {
@@ -10,9 +10,9 @@ import {
   TIMING_TYPES,
   ULKOMAAT_LIMITS,
   isOverWeight,
+  parseBikeCount,
   validateUlkomaat,
   type UlkomaatErrors,
-  type UlkomaatField,
   type UlkomaatInput,
 } from '@/lib/ulkomaat/validation';
 
@@ -25,10 +25,7 @@ export default function UlkomaatForm({ children }: { children?: ReactNode }) {
       name: '',
       email: '',
       phone: '',
-      bike: '',
-      year: '',
-      weight: '',
-      wideGear: '',
+      bikes: Array.from({ length: MAX_BIKES }, () => ({ bike: '', year: '', weight: '' })),
       country: config.countries.length === 1 ? config.countries[0] : '',
       city: '',
       timing: '',
@@ -39,7 +36,9 @@ export default function UlkomaatForm({ children }: { children?: ReactNode }) {
       budgetOk: false,
     },
   });
-  const weight = useWatch({ control, name: 'weight' });
+  // Näytettävien pyörälohkojen määrä seuraa valintaa "Pyörien määrä".
+  const bikeCount = parseBikeCount(useWatch({ control, name: 'bikeCount' })) ?? 1;
+  const bikes = useWatch({ control, name: 'bikes' });
   const timingType = useWatch({ control, name: 'timingType' });
   const recipient = useWatch({ control, name: 'recipient' });
   const [errors, setErrors] = useState<UlkomaatErrors>({});
@@ -108,22 +107,23 @@ export default function UlkomaatForm({ children }: { children?: ReactNode }) {
     }
   };
 
-  function error(field: UlkomaatField) {
+  // Kentän nimi (esim. bikes.0.bike) -> HTML-tunniste (ulkomaat-bikes-0-bike).
+  const idFor = (field: string) => `ulkomaat-${field.replace(/\./g, '-')}`;
+  function error(field: string) {
     return errors[field] ? (
-      <p id={`ulkomaat-${field}-error`} className="error-text" role="alert">
+      <p id={`${idFor(field)}-error`} className="error-text" role="alert">
         {errors[field]}
       </p>
     ) : null;
   }
-  function a11y(field: UlkomaatField, extra?: string) {
-    const ids = [errors[field] ? `ulkomaat-${field}-error` : '', extra ?? ''].filter(Boolean);
+  function a11y(field: string, extra?: string) {
+    const ids = [errors[field] ? `${idFor(field)}-error` : '', extra ?? ''].filter(Boolean);
     return {
       'aria-invalid': Boolean(errors[field]),
       'aria-describedby': ids.length ? ids.join(' ') : undefined,
     };
   }
 
-  const overWeight = isOverWeight(weight);
   const price = config.priceFromEur === null ? 'vahvistetaan' : formatPriceEur(config.priceFromEur);
 
   const success = (
@@ -154,68 +154,6 @@ export default function UlkomaatForm({ children }: { children?: ReactNode }) {
         <div className="calc-form group-transport-route">
           <fieldset disabled={busy || submitted} className="group-transport-fields">
             <div className="form-group">
-              <label htmlFor="ulkomaat-bike">Pyörän merkki ja malli *</label>
-              <input
-                id="ulkomaat-bike"
-                type="text"
-                placeholder="esim. BMW R 1250 GS"
-                maxLength={ULKOMAAT_LIMITS.bike}
-                required
-                {...register('bike')}
-                {...a11y('bike')}
-              />
-              {error('bike')}
-            </div>
-            <div className="group-transport-date-grid">
-              <div className="form-group">
-                <label htmlFor="ulkomaat-year">Vuosimalli</label>
-                <input
-                  id="ulkomaat-year"
-                  type="text"
-                  inputMode="numeric"
-                  pattern="[0-9]*"
-                  placeholder="esim. 2021"
-                  maxLength={ULKOMAAT_LIMITS.year}
-                  {...register('year')}
-                  {...a11y('year')}
-                />
-                {error('year')}
-              </div>
-              <div className="form-group">
-                <label htmlFor="ulkomaat-weight">Paino (kg)</label>
-                <input
-                  id="ulkomaat-weight"
-                  type="text"
-                  inputMode="numeric"
-                  pattern="[0-9]*"
-                  placeholder="esim. 250"
-                  maxLength={ULKOMAAT_LIMITS.weight}
-                  {...register('weight')}
-                  {...a11y('weight', overWeight ? 'ulkomaat-weight-note' : undefined)}
-                />
-                {error('weight')}
-              </div>
-              {overWeight && (
-                <p id="ulkomaat-weight-note" className="group-transport-help" role="status">
-                  Tarkistamme ensin, voimmeko kuljettaa pyörän.
-                </p>
-              )}
-            </div>
-            <div className="form-group">
-              <label htmlFor="ulkomaat-wideGear">
-                Sivulaukut, tuulisuoja tai muu leveä varuste
-              </label>
-              <input
-                id="ulkomaat-wideGear"
-                type="text"
-                placeholder="esim. alumiiniset sivulaukut"
-                maxLength={ULKOMAAT_LIMITS.wideGear}
-                {...register('wideGear')}
-                {...a11y('wideGear')}
-              />
-              {error('wideGear')}
-            </div>
-            <div className="form-group">
               <label htmlFor="ulkomaat-bikeCount">Pyörien määrä *</label>
               <select
                 id="ulkomaat-bikeCount"
@@ -231,6 +169,74 @@ export default function UlkomaatForm({ children }: { children?: ReactNode }) {
               </select>
               {error('bikeCount')}
             </div>
+            {Array.from({ length: bikeCount }, (_, index) => {
+              const bikeField = `bikes.${index}.bike` as const;
+              const yearField = `bikes.${index}.year` as const;
+              const weightField = `bikes.${index}.weight` as const;
+              const overWeight = isOverWeight(bikes?.[index]?.weight);
+              const noteId = `${idFor(weightField)}-note`;
+              const fields = (
+                <>
+                  <div className="form-group">
+                    <label htmlFor={idFor(bikeField)}>Pyörän merkki ja malli *</label>
+                    <input
+                      id={idFor(bikeField)}
+                      type="text"
+                      placeholder="esim. BMW R 1250 GS"
+                      maxLength={ULKOMAAT_LIMITS.bike}
+                      required
+                      {...register(bikeField)}
+                      {...a11y(bikeField)}
+                    />
+                    {error(bikeField)}
+                  </div>
+                  <div className="group-transport-date-grid">
+                    <div className="form-group">
+                      <label htmlFor={idFor(yearField)}>Vuosimalli</label>
+                      <input
+                        id={idFor(yearField)}
+                        type="text"
+                        inputMode="numeric"
+                        pattern="[0-9]*"
+                        placeholder="esim. 2021"
+                        maxLength={ULKOMAAT_LIMITS.year}
+                        {...register(yearField)}
+                        {...a11y(yearField)}
+                      />
+                      {error(yearField)}
+                    </div>
+                    <div className="form-group">
+                      <label htmlFor={idFor(weightField)}>Paino (kg)</label>
+                      <input
+                        id={idFor(weightField)}
+                        type="text"
+                        inputMode="numeric"
+                        pattern="[0-9]*"
+                        placeholder="esim. 250"
+                        maxLength={ULKOMAAT_LIMITS.weight}
+                        {...register(weightField)}
+                        {...a11y(weightField, overWeight ? noteId : undefined)}
+                      />
+                      {error(weightField)}
+                    </div>
+                    {overWeight && (
+                      <p id={noteId} className="group-transport-help" role="status">
+                        Tarkistamme ensin, voimmeko kuljettaa pyörän.
+                      </p>
+                    )}
+                  </div>
+                </>
+              );
+              // Yksi pyörä: kentät suoraan. Useampi: jokainen omana ryhmänään otsikolla.
+              return bikeCount > 1 ? (
+                <fieldset key={index} className="group-transport-fields">
+                  <legend className="group-transport-eyebrow">Pyörä {index + 1}</legend>
+                  {fields}
+                </fieldset>
+              ) : (
+                <Fragment key={index}>{fields}</Fragment>
+              );
+            })}
             <div className="form-group">
               <label htmlFor="ulkomaat-country">Määrämaa *</label>
               <select id="ulkomaat-country" required {...register('country')} {...a11y('country')}>
